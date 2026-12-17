@@ -159,7 +159,7 @@ function bubble(k, icon, text, opt){
   // tiny top-left sheen on medallion
   ell(ix - 0.55, rowY - 0.72, 0.55, 0.28, -0.5);
   fill('rgba(255,255,255,0.7)');
-  txt(icon, ix, rowY + 0.1, 2.45);
+  bubbleIcon(icon, ix, rowY);
 
   // Request text (centered inside text area so short labels stay balanced)
   txt(text, x + padL + (w - padL - padR) / 2, rowY + 0.08, fs, fx_INK);
@@ -199,11 +199,11 @@ function drawBubbles(){
   for(const k of [K, B]){
     if(k.req){
       const f = k.req.left / k.req.total;
-      bubble(k, k.req.e, k.req.t, {bar: f, urgent: f < 0.3});
+      bubble(k, k.req.icon, k.req.t, {bar: f, urgent: f < 0.3});
     }else if(k === B && B.state === 'crawl'){
-      bubble(B, '😈', EVIL[B.target], {bg: '#fde047'});
+      bubble(B, 'cheeky', EVIL[B.target], {bg: '#fde047'});
     }else if(k === K && K.offer){
-      bubble(K, '💪', 'Ich helf dir!', {bg: '#bbf7d0', bar: K.offer.left / 8});
+      bubble(K, 'help', 'Ich helf dir!', {bg: '#bbf7d0', bar: K.offer.left / 8});
     }
   }
 }

@@ -56,6 +56,11 @@ html,body{
   background:radial-gradient(circle at 50% 0%,#383b58 0%,#2b2d42 55%,#222436 100%);
 }
 
+#hud svg,.si svg,.stars svg,.badge-icon svg{display:block;width:1em;height:1em}
+#hud button svg{font-size:24px}
+#face svg{font-size:26px}
+.stars svg{display:inline-block;vertical-align:middle}
+.stars{line-height:1}
 /* ---------- HUD (exact 52px height, single line down to 360px) ---------- */
 #hud{
   width:100%;
@@ -539,12 +544,12 @@ html,body{
 <div id="app">
   <div id="hud">
     <span class="chip" id="dayChip">Mo</span>
-    <span class="chip"><span class="ic">🕓</span><span id="clock">16:00</span></span>
-    <span class="chip"><span class="ic">👕</span><span id="loads">0/2</span></span>
-    <span class="chip sc"><span class="ic">⭐</span><span id="score">0</span></span>
-    <span class="chaos"><span id="face">😌</span><span class="meter"><i id="chaosBar"></i></span></span>
-    <button id="mute" title="Ton">🔊</button>
-    <button id="pause" title="Pause">⏸</button>
+    <span class="chip mainStat"><span class="ic" id="clockIcon"></span><span id="clock">16:00</span></span>
+    <span class="chip mainStat"><span class="ic" id="loadIcon"></span><span id="loads">0/2</span></span>
+    <span class="chip sc"><span class="ic" id="scoreIcon"></span><span id="score">0</span></span>
+    <span class="chaos"><span id="face"></span><span class="meter"><i id="chaosBar"></i></span></span>
+    <button id="mute" title="Ton"></button>
+    <button id="pause" aria-label="Pause" title="Pause"></button>
   </div>
   <div id="stage"><canvas id="cv"></canvas></div>
 </div>
@@ -599,7 +604,7 @@ html,body{
 </div></div>
 
 <div id="paused" class="overlay"><div class="card">
-  <div class="badge-icon" aria-hidden="true">🛁</div>
+  <div class="badge-icon" id="pauseBadge" aria-hidden="true"></div>
   <h1>Pause</h1>
   <p>Kurz im Bad einschließen. Völlig legitim.</p>
   <button id="resume" class="big is-teal">Zurück ins Chaos</button>
@@ -608,19 +613,20 @@ html,body{
 <div id="end" class="overlay"><div class="card">
   <h2 id="endDay"></h2>
   <h1 id="endTitle"></h1>
-  <div class="stars" id="endStars"></div>
+  <div class="stars" id="endStars" role="img"></div>
   <p id="endText"></p>
   <div class="stats">
-    <span class="stat"><span class="si">👕</span><span id="eLoads"></span></span>
-    <span class="stat"><span class="si">🥰</span><span id="eHelped"></span></span>
-    <span class="stat"><span class="si">😭</span><span id="eMissed"></span></span>
-    <span class="stat"><span class="si">⭐</span><span id="eScore"></span></span>
+    <span class="stat"><span class="si" id="resultLoad"></span><span id="eLoads"></span></span>
+    <span class="stat"><span class="si" id="resultHelp"></span><span id="eHelped"></span></span>
+    <span class="stat"><span class="si" id="resultMiss"></span><span id="eMissed"></span></span>
+    <span class="stat"><span class="si" id="resultScore"></span><span id="eScore"></span></span>
   </div>
   <p class="small" id="eBest"></p>
   <button id="endGo" class="big"></button><br>
   <button id="endRetry" class="link">Diesen Tag nochmal spielen</button>
 </div></div>
 
+<script src="js/icons.js"></script>
 <script src="js/game.js"></script>
 <script src="js/art-room.js"></script>
 <script src="js/art-people.js"></script>

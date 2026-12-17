@@ -42,22 +42,22 @@ const LOOK={
   emilia:{skin:'#f8d0b0',hair:'#d9963c',shirt:'#ec5fa0',pants:'#f8d0b0',shoe:'#7c4dff',style:'girl',s:.9},
 };
 const KID_REQ=[
-  {e:'🍎',t:'Hunger!',via:'fridge',dur:.9},
-  {e:'🥤',t:'Durst!',via:'fridge',dur:.9},
-  {e:'🖍️',t:'Guck, mein Bild!',dur:1.8},
-  {e:'🧦',t:'Wo ist meine Socke?',via:'hamper',dur:.9},
-  {e:'❓',t:'Warum ist Wasser nass?',dur:2.2},
-  {e:'🧱',t:'Lego kaputt!',dur:2},
-  {e:'🎲',t:'Laaangweilig!',dur:1.6},
-  {e:'🩹',t:'Aua! Pflaster!',dur:1.4},
-  {e:'🤸',t:'Guck, was ich kann!',dur:1.8},
-  {e:'📖',t:'Liest du mir vor?',dur:2.4},
+  {icon:'apple',t:'Hunger!',via:'fridge',dur:.9},
+  {icon:'drink',t:'Durst!',via:'fridge',dur:.9},
+  {icon:'crayon',t:'Guck, mein Bild!',dur:1.8},
+  {icon:'sock',t:'Wo ist meine Socke?',via:'hamper',dur:.9},
+  {icon:'why',t:'Warum ist Wasser nass?',dur:2.2},
+  {icon:'block',t:'Lego kaputt!',dur:2},
+  {icon:'die',t:'Laaangweilig!',dur:1.6},
+  {icon:'plaster',t:'Aua! Pflaster!',dur:1.4},
+  {icon:'jump',t:'Guck, was ich kann!',dur:1.8},
+  {icon:'book',t:'Liest du mir vor?',dur:2.4},
 ];
 const BABY_REQ=[
-  {e:'🍼',t:'WÄÄÄH!',via:'fridge',dur:1},
-  {e:'💩',t:'Oh-oh …',dur:2.6},
-  {e:'🤗',t:'Arm! Arm!',dur:1.6},
-  {e:'🧸',t:'Teddy weg!',dur:1.3},
+  {icon:'bottle',t:'WÄÄÄH!',via:'fridge',dur:1},
+  {icon:'diaper',t:'Oh-oh …',dur:2.6},
+  {icon:'hug',t:'Arm! Arm!',dur:1.6},
+  {icon:'teddy',t:'Teddy weg!',dur:1.3},
 ];
 const EVIL={hamper:'Socken!',machine:'Knöpfe!',rack:'Hemden!'};
 
@@ -575,7 +575,7 @@ function drawHud(){
   setText('#clock',(16+Math.floor(mins/60))+':'+String(mins%60).padStart(2,'0'));
   setText('#loads',G.loads+'/'+G.cfg.goal);
   setText('#score',String(G.score));
-  setText('#face',G.chaos<30?'😌':G.chaos<60?'😬':G.chaos<85?'😵‍💫':'🤯');
+  setIcon('#face',G.chaos<30?'calm':G.chaos<60?'tense':G.chaos<85?'dizzy':'cry');
   const bar=$('#chaosBar');bar.style.width=G.chaos+'%';bar.style.background='hsl('+(120-1.2*G.chaos)+' 80% 55%)';
 }
 
@@ -645,7 +645,8 @@ function end(why){
   save();
   $('#endDay').textContent=DAYN[(G.n-1)%7]+' · Tag '+G.n;
   $('#endTitle').textContent=win?(G.n%7===0?'Woche geschafft!':'Gute Nacht!'):why==='melt'?'Totaler Zusammenbruch!':'Bettzeit …';
-  $('#endStars').textContent='⭐'.repeat(stars)+'☆'.repeat(3-stars);
+  $('#endStars').innerHTML=iconSvg('star').repeat(stars)+iconSvg('emptyStar').repeat(3-stars);
+  $('#endStars').ariaLabel=stars+' von 3 Sternen';
   $('#endText').textContent=why==='melt'?'Alle weinen. Du auch. Heute gibt es Pizza.'
     :why==='short'?'Nur '+G.loads+' von '+G.cfg.goal+' Ladungen. Der Wäscheberg bleibt über Nacht.'
     :stars===3?'Wäsche-Legende. Der Korb ist fast elf Minuten lang leer.'
@@ -678,10 +679,18 @@ $('#endGo').addEventListener('click',()=>{const n=+$('#endGo').dataset.n;if($('#
 $('#endRetry').addEventListener('click',()=>begin(G.n));
 $('#resume').addEventListener('click',()=>setPaused(false));
 $('#pause').addEventListener('click',()=>setPaused(!G.paused));
-$('#mute').addEventListener('click',()=>{cfg.muted=!cfg.muted;save();$('#mute').textContent=cfg.muted?'🔇':'🔊';});
+function showSound(){
+  setIcon('#mute',cfg.muted?'muted':'sound');
+  $('#mute').ariaLabel=cfg.muted?'Ton einschalten':'Ton ausschalten';
+}
+for(const [id,name] of Object.entries({
+  clockIcon:'clock',loadIcon:'shirt',scoreIcon:'star',pause:'pause',pauseBadge:'pause',
+  resultLoad:'shirt',resultHelp:'calm',resultMiss:'cry',resultScore:'star'
+}))setIcon('#'+id,name);
+$('#mute').addEventListener('click',()=>{cfg.muted=!cfg.muted;save();showSound();});
 document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='KeyP'){e.preventDefault();setPaused(!G.paused);}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&live())setPaused(true);});
-$('#mute').textContent=cfg.muted?'🔇':'🔊';
+showSound();
 
 // ---------- layout & loop ----------
 const elApp=$('#app'),elStage=$('#stage'),elHud=$('#hud');
