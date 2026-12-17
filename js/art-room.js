@@ -808,7 +808,25 @@ function drawRoom() {
   ctx.fillStyle = '#e2ad72';
   ctx.fillRect(-3, wallY, W + 6, H - wallY + 6);
 
-  if (room_ensureStatic()) {
+  const tall = W < 80;
+  const room = img(tall ? ART.room : ART.wide);
+  if (room) {
+    // Match the skirting board to the walkable area in both orientations.
+    const seam = 520;
+    ctx.drawImage(room, 0, 0, room.width, seam, 0, 0, W, wallY);
+    ctx.drawImage(room, 0, seam, room.width, room.height-seam, 0, wallY, W, H-wallY);
+    ctx.fillStyle = 'rgba(255,244,218,.12)';
+    ctx.fillRect(0,0,W,H);
+    const toys = img(ART.details);
+    if (toys) {
+      ctx.save();
+      ctx.globalAlpha = .9;
+      ctx.drawImage(toys, 12,125,604,391,L.kHome.x-11.6,L.kHome.y-5,23.2,11.8);
+      ctx.drawImage(toys, 622,115,620,411,L.bHome.x-11.6,L.bHome.y-5,23.2,11.8);
+      ctx.drawImage(toys, 609,582,637,657,L.bHome.x+5,L.bHome.y-3,5.6,5.8);
+      ctx.restore();
+    }
+  } else if (room_ensureStatic()) {
     ctx.drawImage(room_cache.cv, 0, 0, W, H);
   } else {
     room_paintStatic(ctx);
@@ -822,12 +840,937 @@ function drawRoom() {
     shade.addColorStop(wallY / H, '#534f94');
     shade.addColorStop(1, '#254888');
     ctx.save();
-    ctx.globalAlpha = .36 * dusk;
+    ctx.globalAlpha = (room ? .5 : .36) * dusk;
     ctx.fillStyle = shade;
     ctx.fillRect(-3, -3, W + 6, H + 6);
     ctx.restore();
   }
 
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  if (!room) {
+    room_drawWindow(f, wallY);
+  } else {
+    // Small drifting sun, then a crescent in the upper pane.
+    const wx = tall ? 17.7 : 20.3, wy = tall ? 10.4 : 10.8;
+    if (f > .73) {
+      ctx.save();
+      ctx.globalAlpha = smooth((f-.73)/.18);
+      circ(wx, wy, 1.56); fill('#fff5cc');
+      circ(wx+.55, wy-.45, 1.29); fill('#63648b');
+      ctx.restore();
+    } else {
+      circ(wx, wy + f * 2.2, 1.23); fill('#ffda6d'); stroke('#fff9dc',.26);
+    }
+  }
+
+  // --- HANGING CEILING PENDANT LAMP + WARM EVENING GLOW ---
+  const lampX = tall ? 28 : 50;
+  const lampY = W < 80 ? 4.8 : 5.6;
+  const glow = clamp((f - 0.38) / 0.36, 0, 1);
+
+  if (glow > 0.02) {
+    ctx.save();
+    ctx.translate(lampX, wallY + 13);
+    ctx.scale(1, .52);
+    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, 24);
+    pool.addColorStop(0, 'rgba(255,230,144,.68)');
+    pool.addColorStop(.58, 'rgba(255,197,99,.38)');
+    pool.addColorStop(1, 'rgba(255,189,84,0)');
+    ctx.globalAlpha = glow;
+    ctx.fillStyle = pool;
+    ctx.fillRect(-24, -24, 48, 48);
+    ctx.restore();
+
+    // warm golden light cone brightening as evening arrives
+    const lg = ctx.createLinearGradient(lampX, lampY, lampX, wallY + 18);
+    lg.addColorStop(0, 'rgba(255,234,142,' + (0.42 * glow).toFixed(3) + ')');
+    lg.addColorStop(0.55, 'rgba(255,214,115,' + (0.18 * glow).toFixed(3) + ')');
+    lg.addColorStop(1, 'rgba(255,214,115,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.moveTo(lampX - 2.6, lampY + 0.3);
+    ctx.lineTo(lampX + 2.6, lampY + 0.3);
+    ctx.lineTo(lampX + 20, wallY + 18);
+    ctx.lineTo(lampX - 20, wallY + 18);
+    ctx.closePath();
+    ctx.fill();
+    // cozy soft bulb glow rings
+    circ(lampX, lampY + 0.55, 2.8);
+    fill('rgba(255,244,175,' + (0.24 * glow).toFixed(3) + ')');
+    circ(lampX, lampY + 0.55, 1.85);
+    fill('rgba(255,250,205,' + (0.34 * glow).toFixed(3) + ')');
+  }
+
+  // ceiling mount & cord
+  rr(lampX - 1.1, -0.3, 2.2, 1.0, 0.4); fill('#4a3426');
+  ctx.strokeStyle = room_INK; ctx.lineWidth = 0.28;
+  line(lampX, 0.6, lampX, lampY - 2.2);
+
+  // glowing bulb peeking below dome
+  circ(lampX, lampY + 0.35, 0.85);
+  fill(glow > 0.05 ? '#fff7b0' : '#f3ead8');
+  stroke(room_INK, 0.2);
+
+  // rounded cozy pendant dome shade
+  ctx.beginPath();
+  ctx.moveTo(lampX - 3.0, lampY + 0.2);
+  ctx.quadraticCurveTo(lampX - 2.8, lampY - 2.35, lampX, lampY - 2.4);
+  ctx.quadraticCurveTo(lampX + 2.8, lampY - 2.35, lampX + 3.0, lampY + 0.2);
+  ctx.closePath();
+  fill('#fde047');
+  // bottom-right shade on dome
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(217,119,6,.25)';
+  ctx.fillRect(lampX + 0.4, lampY - 2.5, 3.0, 3.0);
+  // top-left highlight
+  ell(lampX - 1.1, lampY - 1.2, 0.9, 0.45, -0.45);
+  fill('rgba(255,255,255,.55)');
+  ctx.restore();
+  ctx.beginPath();
+  ctx.moveTo(lampX - 3.0, lampY + 0.2);
+  ctx.quadraticCurveTo(lampX - 2.8, lampY - 2.35, lampX, lampY - 2.4);
+  ctx.quadraticCurveTo(lampX + 2.8, lampY - 2.35, lampX + 3.0, lampY + 0.2);
+  ctx.closePath();
+  stroke(room_INK, 0.28);
+
+  // cap knob at top of dome
+  rr(lampX - 0.55, lampY - 2.8, 1.1, 0.65, 0.25); fill('#f97316'); stroke(room_INK, 0.22);
+
+  // live wall clock hands in landscape (tracks 16:00 -> 19:00 matching HUD clock!)
+  if (W >= 80) {
+    const cx = 82.0, cy = 7.6;
+    if (room) {
+      circ(cx,cy,2.4); fill('#fef0c8'); stroke(room_INK,.32);
+      circ(cx,cy,2.02); stroke('#c98239',.2);
+    }
+    const mins = clamp(f * 180, 0, 180);
+    const hrA = -PI / 2 + ((4 + mins / 60) / 12) * TAU;
+    const minA = -PI / 2 + ((mins % 60) / 60) * TAU;
+    ctx.strokeStyle = room_INK;
+    ctx.lineWidth = 0.28;
+    line(cx, cy, cx + Math.cos(hrA) * 0.92, cy + Math.sin(hrA) * 0.92);
+    ctx.lineWidth = 0.21;
+    line(cx, cy, cx + Math.cos(minA) * 1.32, cy + Math.sin(minA) * 1.32);
+    circ(cx, cy, 0.24);
+    fill('#f97316');
+  }
+
+  ctx.restore();
+}
+
+function drawPuddle(p) {
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  if (p.kind === 'juice') {
+    const r = p.r;
+    const h = room_hash(Math.round(p.x * 10), Math.round(p.y * 10));
+    const drawSplash = (ox, oy, sc) => {
+      ell(p.x + ox, p.y + oy, r * 0.98 * sc, r * 0.36 * sc);
+      ctx.fill();
+      ell(p.x + ox + r * 0.54 * sc, p.y + oy + r * 0.14 * sc, r * 0.48 * sc, r * 0.18 * sc, 0.1);
+      ctx.fill();
+      ell(p.x + ox - r * 0.56 * sc, p.y + oy - r * 0.11 * sc, r * 0.42 * sc, r * 0.16 * sc, -0.14);
+      ctx.fill();
+      ell(p.x + ox + r * 0.15 * sc, p.y + oy - r * 0.17 * sc, r * 0.38 * sc, r * 0.14 * sc);
+      ctx.fill();
+    };
+    // darker wet meniscus rim
+    ctx.fillStyle = 'rgba(217,86,18,.48)';
+    drawSplash(0.06, 0.14, 1.04);
+    // translucent vibrant orange juice body (floor grain subtly visible through!)
+    ctx.fillStyle = 'rgba(249,115,22,.74)';
+    drawSplash(0, 0, 1.0);
+    // bright sunlit juice highlight wash
+    ell(p.x - r * 0.18, p.y - r * 0.05, r * 0.52, r * 0.17);
+    fill('rgba(253,186,116,.45)');
+
+    // crisp satellite splash droplets around the puddle
+    const drops = [
+      [r * (1.06 + h * 0.15), -r * 0.18, r * 0.17, r * 0.08],
+      [-r * 1.02, r * 0.19, r * 0.15, r * 0.07],
+      [r * 0.72, -r * 0.30, r * 0.11, r * 0.06],
+      [-r * 0.38, r * 0.34, r * 0.13, r * 0.06],
+    ];
+    for (const d of drops) {
+      ell(p.x + d[0], p.y + d[1], d[2], d[3]);
+      fill('rgba(249,115,22,.82)');
+    }
+
+    // sharp curved liquid specular gleams
+    ctx.strokeStyle = 'rgba(255,255,255,.78)';
+    ctx.lineWidth = 0.24;
+    ctx.beginPath();
+    ctx.ellipse(p.x - r * 0.22, p.y - r * 0.04, r * 0.56, r * 0.19, 0, PI * 1.08, PI * 1.48);
+    ctx.stroke();
+    ctx.lineWidth = 0.18;
+    ctx.beginPath();
+    ctx.ellipse(p.x + r * 0.52, p.y + r * 0.13, r * 0.28, r * 0.09, 0.1, PI * 1.05, PI * 1.55);
+    ctx.stroke();
+  } else {
+    // soapy foam puddle: translucent wet base + fluffy iridescent bubble cluster
+    ell(p.x, p.y + 0.1, p.r * 1.05, p.r * 0.44);
+    fill('rgba(186,230,253,.45)');
+    for (let i = 0; i < 9; i++) {
+      const a = i * 0.78 + (p.x % 3);
+      const q = i === 0 ? 0 : p.r * (0.28 + 0.56 * ((i * 7) % 5) / 5);
+      const bx = p.x + Math.cos(a) * q;
+      const by = p.y + Math.sin(a) * q * 0.42 - 0.55;
+      const br = (i === 0 ? 1.45 : 0.95 + 0.35 * ((i * 3) % 3) / 2) + 0.18 * Math.sin(now * 3.2 + i * 1.4);
+      circ(bx, by, br);
+      fill('rgba(255,255,255,.94)');
+      // soft sky-blue lower shade inside bubble
+      ctx.save();
+      circ(bx, by, br);
+      ctx.clip();
+      circ(bx + br * 0.25, by + br * 0.35, br * 0.9);
+      fill('rgba(107,188,240,.28)');
+      ctx.restore();
+      circ(bx, by, br);
+      stroke('rgba(107,188,240,.85)', 0.18);
+      // crisp white bubble gleam
+      circ(bx - br * 0.34, by - br * 0.34, br * 0.24);
+      fill('#ffffff');
+    }
+  }
+  ctx.restore();
+}
+
+// ---------- drawing: furniture ----------
+function shadow(x, y, rx) {
+  ell(x + 0.15, y + 0.18, rx * 1.08, 1.25);
+  fill(room_SHAD_SOFT);
+  ell(x, y + 0.05, rx * 0.92, 0.95);
+  fill(room_SHAD);
+}
+
+function drawFridge(s) {
+  const x = s.x, y = s.y;
+  shadow(x, y, 6.2);
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const props = img(ART.props);
+  if (props) ctx.drawImage(props,720,0,430,625,x-6,y-22.1,12,22.3);
+  else room_fridgeBody(x,y);
+
+  // --- COFFEE MUG ON TOP ---
+  const ready = G.coffee <= 0;
+  const my = y - 23.75 - (ready ? Math.abs(Math.sin(now * 4)) * 0.85 : 0);
+
+  if (ready) {
+    // warm welcoming halo behind ready coffee
+    circ(x, my, 3.1 + Math.sin(now * 5) * 0.25);
+    fill('rgba(253,224,71,.22)');
+  }
+
+  ctx.save();
+  ctx.globalAlpha = ready ? 1 : 0.4;
+  // mug shadow on fridge roof
+  ell(x - 0.1, y - 22.05, 1.7, 0.35); fill('rgba(74,52,38,.18)');
+
+  // mug handle
+  ctx.beginPath();
+  ctx.arc(x + 1.45, my + 0.05, 0.92, -1.25, 1.25);
+  stroke(room_INK, 0.62);
+  ctx.beginPath();
+  ctx.arc(x + 1.45, my + 0.05, 0.92, -1.2, 1.2);
+  stroke('#f97316', 0.3);
+
+  // mug cup body
+  rr(x - 1.7, my - 1.45, 3.1, 3.0, 0.65);
+  fill('#fffaf0');
+  ctx.save();
+  ctx.clip();
+  // orange cheerful band + right shade
+  ctx.fillStyle = '#f97316';
+  ctx.fillRect(x - 1.8, my - 0.15, 3.3, 1.15);
+  ctx.fillStyle = 'rgba(74,52,38,.16)';
+  ctx.fillRect(x + 0.5, my - 1.6, 1.1, 3.3);
+  // highlight
+  rr(x - 1.3, my - 1.0, 0.42, 2.0, 0.2);
+  fill('rgba(255,255,255,.55)');
+  ctx.restore();
+  rr(x - 1.7, my - 1.45, 3.1, 3.0, 0.65);
+  stroke(room_INK, 0.28);
+
+  // rich coffee inside rim
+  ell(x - 0.15, my - 1.15, 1.25, 0.36);
+  fill('#6b3a16');
+
+  // curling steam wisps when ready
+  if (ready) {
+    ctx.strokeStyle = 'rgba(255,255,255,.92)';
+    ctx.lineWidth = 0.34;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      for (let j = 0; j <= 6; j++) {
+        ctx.lineTo(x - 0.15 + i * 0.72 + Math.sin(now * 5.2 + j * 0.85 + i * 1.4) * 0.35, my - 1.9 - j * 0.42);
+      }
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // cooldown ring when coffee is brewing (high contrast on both wall and wood floor)
+  if (!ready) {
+    const pct = clamp(1 - G.coffee / 30, 0, 1);
+    circ(x, my, 2.55);
+    fill('rgba(43,45,66,.22)');
+    circ(x, my, 2.45);
+    stroke('rgba(74,52,38,.58)', 0.62);
+    ctx.beginPath();
+    ctx.arc(x, my, 2.45, -PI / 2, -PI / 2 + TAU * pct);
+    stroke('#fde047', 0.56);
+    ctx.beginPath();
+    ctx.arc(x, my, 2.45, -PI / 2, -PI / 2 + TAU * pct);
+    stroke('#f97316', 0.24);
+  }
+  ctx.restore();
+}
+
+function drawHamper(s) {
+  const x = s.x, y = s.y, n = Math.min(G.pile, 10), b = G.pileB;
+  const warn = G.pile >= 8;
+  const warnFlash = warn && Math.sin(now * 10) > 0;
+  shadow(x, y, 6.6);
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const props = img(ART.props);
+  if (props) ctx.drawImage(props,627,704,613,527,x-6.35,y-10.4,12.7,10.6);
+  // --- PILE OF CRUMPLED LAUNDRY (colorful layered mound!) ---
+  const slots = [
+    [-2.7, 0.0, 2.5, 1.35, -0.18],
+    [ 2.5, 0.1, 2.5, 1.35,  0.16],
+    [ 0.0, 0.5, 2.7, 1.45,  0.04],
+    [-2.2, 1.2, 2.35, 1.35, -0.22],
+    [ 2.1, 1.3, 2.35, 1.35,  0.2],
+    [-0.1, 1.9, 2.55, 1.4,  -0.06],
+    [-1.7, 2.7, 2.2, 1.3,   -0.16],
+    [ 1.6, 2.8, 2.2, 1.3,    0.18],
+    [ 0.0, 3.6, 2.35, 1.32,  0.05],
+    [ 0.2, 4.4, 2.15, 1.25, -0.12],
+  ];
+  for (let i = 0; i < n; i++) {
+    const sl = slots[i];
+    const px = x + sl[0];
+    const py = y - (props ? 8.95 : 10.25) - sl[1] - (i === n - 1 ? b * 1.35 : i >= n - 2 ? b * 0.65 : 0);
+    const col = room_PILE_COLS[i % room_PILE_COLS.length];
+    const rx = sl[2], ry = sl[3], rot = sl[4];
+    const bump = (i % 2 ? 1 : -1) * 0.16;
+
+    const clothPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(-rx * 0.96, ry * 0.12);
+      ctx.bezierCurveTo(-rx * 1.04, -ry * 0.72, -rx * 0.42, -ry * (1.06 + bump), 0, -ry * (0.94 - bump * 0.5));
+      ctx.bezierCurveTo(rx * 0.46, -ry * (1.08 - bump), rx * 1.04, -ry * 0.68, rx * 0.98, ry * 0.16);
+      ctx.bezierCurveTo(rx * 0.94, ry * 0.96, rx * 0.36, ry * 1.04, 0, ry * 0.96);
+      ctx.bezierCurveTo(-rx * 0.42, ry * 1.04, -rx * 0.94, ry * 0.92, -rx * 0.96, ry * 0.12);
+      ctx.closePath();
+    };
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(rot);
+    clothPath();
+    fill(col);
+    ctx.save();
+    ctx.clip();
+    // cel highlight top-left & shade bottom-right
+    ell(-rx * 0.3, -ry * 0.42, rx * 0.74, ry * 0.46);
+    fill('rgba(255,252,240,.34)');
+    ell(rx * 0.22, ry * 0.58, rx * 0.98, ry * 0.62);
+    fill('rgba(60,28,12,.22)');
+    // fabric stripes or polka dot on alternating items for cozy laundry variety
+    if (i % 3 === 1) {
+      ctx.fillStyle = 'rgba(255,255,255,.36)';
+      ctx.fillRect(-rx, -0.24, rx * 2, 0.44);
+    } else if (i % 3 === 2) {
+      ctx.fillStyle = 'rgba(255,255,255,.32)';
+      circ(-rx * 0.35, -0.1, 0.26); ctx.fill();
+      circ(rx * 0.32, 0.12, 0.24); ctx.fill();
+    }
+    ctx.restore();
+    // soft rumpled fabric crease lines
+    ctx.strokeStyle = 'rgba(74,52,38,.36)';
+    ctx.lineWidth = 0.19;
+    ctx.beginPath();
+    ctx.moveTo(-rx * 0.48, -ry * 0.12);
+    ctx.quadraticCurveTo(0, ry * 0.36, rx * 0.46, -ry * 0.08);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-rx * 0.22, -ry * 0.55);
+    ctx.quadraticCurveTo(rx * 0.08, -ry * 0.28, rx * 0.28, -ry * 0.48);
+    ctx.stroke();
+    clothPath();
+    stroke(room_INK, 0.26);
+    ctx.restore();
+  }
+
+  if (props) {
+    // Clip the front of the gingham liner over the pile.
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(x-6.35,y-8.65);
+    ctx.quadraticCurveTo(x,y-6.8,x+6.35,y-8.65);
+    ctx.lineTo(x+6.35,y+1); ctx.lineTo(x-6.35,y+1);
+    ctx.closePath(); ctx.clip();
+    ctx.drawImage(props,627,704,613,527,x-6.35,y-10.4,12.7,10.6);
+    ctx.restore();
+  } else room_basketBody(x,y,warnFlash);
+
+  // cute sleeve & sock peeking over the rim when pile grows!
+  if (n >= 3) {
+    ctx.save();
+    ctx.translate(x - 3.9, y - 9.45);
+    ctx.rotate(0.28);
+    rr(-0.7, -0.4, 1.45, 2.15, 0.55);
+    fill('#6bbcf0');
+    stroke(room_INK, 0.24);
+    ctx.restore();
+  }
+  if (n >= 5) {
+    ctx.save();
+    ctx.translate(x + 2.4, y - 9.35);
+    ctx.rotate(-0.32);
+    rr(-0.55, -0.35, 1.15, 1.75, 0.45);
+    fill('#fde047');
+    ctx.fillStyle = '#fffaf0';
+    ctx.fillRect(-0.45, 0.75, 0.95, 0.38);
+    rr(-0.55, -0.35, 1.15, 1.75, 0.45);
+    stroke(room_INK, 0.22);
+    ctx.restore();
+  }
+
+  // --- STINK LINES (>= 7) ---
+  if (G.pile >= 7) {
+    const topY = y - 11.4 - slots[n - 1][1] - 1.1;
+    ctx.strokeStyle = 'rgba(116,184,22,.88)';
+    ctx.lineWidth = 0.38;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      for (let j = 0; j <= 6; j++) {
+        ctx.lineTo(x + i * 2.8 + Math.sin(now * 4.2 + j * 0.9 + i * 1.5) * 0.55, topY - j * 0.58);
+      }
+      ctx.stroke();
+    }
+  }
+
+  // --- NUMBER BADGE (> 0) ---
+  if (G.pile > 0) {
+    const bx = x + 5.5, by = y - 10.55;
+    const sc = warn ? 1 + Math.abs(Math.sin(now * 8)) * 0.08 : 1;
+    circ(bx, by, 1.85 * sc);
+    fill(warn ? '#ef4444' : '#3d2c22');
+    stroke('#fffaf0', 0.38);
+    circ(bx, by, 2.02 * sc);
+    stroke(room_INK, 0.24);
+    txt(String(G.pile), bx, by + 0.05, 2.05 * sc, '#ffffff');
+  }
+  ctx.restore();
+}
+
+function drawMachine(s) {
+  const wash = M.state === 'washing' && !M.paused;
+  const spin = wash ? M.spin : 0;
+  const x = s.x + (wash ? Math.sin(M.ang * 3) * (.08 + spin * .28) : 0);
+  const settle = M.settle / .64;
+  const y = s.y - .95 * settle * Math.abs(Math.sin(settle * TAU));
+
+  shadow(s.x, s.y, 8.6);
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // cartoon spin vibration arcs on sides during final spin
+  if (spin) {
+    ctx.strokeStyle = 'rgba(74,52,38,' + .45 * spin + ')';
+    ctx.lineWidth = 0.28;
+    for (const sd of [-1, 1]) {
+      for (let i = 0; i < 2; i++) {
+        ctx.beginPath();
+        ctx.arc(x + sd * (7.9 + i * 0.7), y - 9.5, 2.5 + i * 0.8, sd > 0 ? -0.6 : PI - 0.6, sd > 0 ? 0.6 : PI + 0.6);
+        ctx.stroke();
+      }
+    }
+  }
+
+  const props = img(ART.props);
+  if (props) {
+    ctx.drawImage(props,48,15,522,605,x-7.9,y-18,15.8,18.3);
+    room_washerFace(x,y);
+  } else room_machineBody(x,y,wash);
+
+  // --- PORTHOLE DOOR ---
+  const cx = x - (props ? .18 : 0), cy = y - (props ? 8.13 : 6.9);
+
+  // green celebration pulse when done (behind door ring)
+  if (M.state === 'done') {
+    const pulse = Math.abs(Math.sin(now * 5));
+    circ(cx, cy, 5.9 + pulse * 1.0);
+    stroke('rgba(74,222,128,' + (0.85 - pulse * 0.35) + ')', 0.65);
+    circ(cx, cy, 6.2 + pulse * 0.5);
+    fill('rgba(74,222,128,.12)');
+  }
+
+  if (!props) room_doorRing(cx,cy);
+  else {
+    circ(cx,cy,4.14); fill('#102c39');
+  }
+
+  // clipped drum interior
+  ctx.save();
+  circ(cx, cy, props ? 3.9 : 4.25);
+  ctx.clip();
+
+  ctx.fillStyle = M.state === 'musty' ? '#405a17' : '#14314e';
+  ctx.fillRect(cx - 5, cy - 5, 10, 10);
+
+  // rotating stainless drum ribs & subtle back ring
+  ctx.strokeStyle = M.state === 'musty' ? 'rgba(132,170,60,.25)' : 'rgba(148,197,235,.22)';
+  ctx.lineWidth = 0.45;
+  circ(cx, cy, 2.35); ctx.stroke();
+  for (let i = 0; i < 3; i++) {
+    const ba = M.ang + i * TAU / 3;
+    line(cx + Math.cos(ba) * 2.5, cy + Math.sin(ba) * 2.5, cx + Math.cos(ba) * 4.3, cy + Math.sin(ba) * 4.3);
+  }
+
+  if (M.load) {
+    // back sloshing water layer
+    if (M.state === 'washing') {
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, cy + 5);
+      for (let i = 0; i <= 10; i++) {
+        ctx.lineTo(cx - 5 + i, cy + 0.1 + Math.sin(now * (wash ? 6 : 1) + i * 0.8 + 1.5) * (wash ? 0.65 : 0.15));
+      }
+      ctx.lineTo(cx + 5, cy + 5);
+      ctx.closePath();
+      fill('rgba(56,189,248,.65)');
+    }
+
+    // A rib lifts a fold on the left, then drops it across the drum.
+    // In the fast spin centrifugal force pins it to the rim.
+    const moving = M.state === 'washing' ? smooth(M.left / .85) * smooth((WASH - M.left) / .55) : 0;
+    for (let i = 0; i < 3; i++) {
+      const phase = M.ang + [0, 1.45, 3.9][i];
+      const u = (phase % TAU) / TAU;
+      const lift = Math.min(1, u / .63);
+      const fall = clamp((u - .63) / .29, 0, 1);
+      const arc = 1.1 + 2.85 * lift;
+      const r = 2.35 + i * .24;
+      const tx = lerp(Math.cos(arc), Math.cos(1.1), fall) * r;
+      const ty = lerp(Math.sin(arc), Math.sin(1.1), fall * fall) * r;
+      const bx = cx + lerp((i - 1) * 2.15, lerp(tx, Math.cos(phase) * r, M.spin), moving);
+      const by = cy + lerp(i === 1 ? 1.9 : 2.55, lerp(ty, Math.sin(phase) * r, M.spin), moving);
+      const a = phase + Math.sin(u * TAU) * .55;
+      const col = i === 1 ? '#fffaf0' : M.state === 'musty' ? '#9ea845' : (i === 2 ? room_shade(M.load.c, 22) : M.load.c);
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(a);
+      const squash = Math.max(0, 1 - Math.abs(u - .92) * 19) * (1 - M.spin) * moving;
+      ctx.scale(1 + .15 * squash, 1 - .24 * squash);
+      ell(0, 0, 1.95, 1.42);
+      fill(col);
+      ell(-0.45, -0.42, 0.95, 0.45);
+      fill('rgba(255,255,255,.32)');
+      ell(0.25, 0.55, 1.25, 0.45);
+      fill('rgba(60,28,12,.16)');
+      ell(0, 0, 1.95, 1.42);
+      stroke('rgba(74,52,38,.45)', 0.22);
+      ctx.restore();
+    }
+
+    // front sloshing soapy water wave + crisp white foam crest
+    if (M.state === 'washing') {
+      ctx.beginPath();
+      ctx.moveTo(cx - 5, cy + 5);
+      for (let i = 0; i <= 10; i++) {
+        ctx.lineTo(cx - 5 + i, cy + 0.55 + Math.sin(now * (wash ? 7.5 : 1.1) + i * 0.9) * (wash ? 0.72 : 0.15));
+      }
+      ctx.lineTo(cx + 5, cy + 5);
+      ctx.closePath();
+      fill('rgba(125,211,252,.78)');
+
+      // white foam crest along wave top
+      ctx.beginPath();
+      for (let i = 0; i <= 10; i++) {
+        const wx = cx - 5 + i, wy = cy + 0.55 + Math.sin(now * (wash ? 7.5 : 1.1) + i * 0.9) * (wash ? 0.72 : 0.15);
+        if (i === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
+      }
+      stroke('rgba(255,255,255,.88)', 0.42);
+
+      // white soapy bubbles swirling inside
+      if (wash) {
+        for (let i = 0; i < 7; i++) {
+          const sx = cx + Math.cos(M.ang * 0.75 + i * 1.05) * (1.8 + (i % 3) * 0.75);
+          const sy = cy + Math.sin(M.ang * 0.95 + i * 1.65) * (1.8 + ((i + 1) % 3) * 0.65);
+          circ(sx, sy, 0.42 + 0.22 * (i % 3));
+          fill('rgba(255,255,255,.88)');
+        }
+      }
+    }
+  }
+  // subtle dark upper inner rim shadow for recessed porthole depth
+  ctx.beginPath();
+  ctx.arc(cx, cy + 0.35, 4.3, PI * 1.05, PI * 1.95);
+  stroke('rgba(10,22,40,.38)', 0.6);
+  ctx.restore(); // end drum clip
+
+  // curved glass specular shine
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3.25, PI * 1.08, PI * 1.46);
+  stroke('rgba(255,255,255,.68)', 0.68);
+  circ(cx - 2.35, cy + 1.45, 0.32); fill('rgba(255,255,255,.45)');
+
+  if (props && M.state !== 'empty') {
+    const label = M.state==='done' ? 'Fertig!' : M.state==='musty' ? 'M?ffelt!' :
+      M.paused ? 'Pause' : '0:' + String(Math.ceil(M.left)).padStart(2,'0');
+    rr(x-3.75,y-3.45,7.5,2.7,1.3);
+    fill(M.state==='done'?'#16614b':M.paused||M.state==='musty'?'#9b3429':'#183f46');
+    stroke('#ffeec7',.18);
+    txt(label,x,y-2,1.8,'#fff8dd');
+  }
+
+  // clear pause badge overlay on porthole when Davi hit pause
+  if (M.state === 'washing' && M.paused) {
+    const ps = 1 + Math.sin(now * 8) * 0.06;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(ps, ps);
+    circ(0, 0, 2.45);
+    fill('rgba(239,68,68,.88)');
+    stroke('#fffaf0', 0.34);
+    circ(0, 0, 2.62);
+    stroke(room_INK, 0.24);
+    rr(-1.05, -1.15, 0.72, 2.3, 0.3); fill('#fffaf0');
+    rr(0.33, -1.15, 0.72, 2.3, 0.3); fill('#fffaf0');
+    ctx.restore();
+  }
+
+  // cheerful sparkles around porthole when wash is done
+  if (M.state === 'done') {
+    star(cx - 5.2, cy - 3.6, 0.78 + 0.18 * Math.sin(now * 6), now * 2.2);
+    fill('#fde047'); stroke(room_INK, 0.16);
+    star(cx + 5.1, cy + 3.4, 0.62 + 0.16 * Math.sin(now * 6 + 2), -now * 2.0);
+    fill('#86efac'); stroke(room_INK, 0.16);
+  }
+
+  // musty green stink wisps + drifting green puffs
+  if (M.state === 'musty') {
+    ctx.strokeStyle = 'rgba(116,184,22,.9)';
+    ctx.lineWidth = 0.42;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      for (let j = 0; j <= 6; j++) {
+        ctx.lineTo(x + i * 3.5 + Math.sin(now * 4 + j * 0.9 + i * 1.4) * 0.7, y - 18.4 - j * 0.72);
+      }
+      ctx.stroke();
+    }
+    for (let i = 0; i < 3; i++) {
+      const p = (now * 0.65 + i * 0.33) % 1;
+      const px = x + (i - 1) * 3.8 + Math.sin(now * 3.5 + i * 2) * 0.8;
+      const py = y - 18.5 - p * 4.5;
+      circ(px, py, (0.55 + (i % 2) * 0.2) * (1 - p * 0.4));
+      fill('rgba(132,204,22,' + (0.65 * (1 - p)).toFixed(2) + ')');
+    }
+  }
+  ctx.restore();
+}
+
+function drawRack(s) {
+  const x = s.x, y = s.y;
+  shadow(x, y, 9.6);
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Oiled wooden rails with rounded teal joints.
+  const tube = (x1, y1, x2, y2, w) => {
+    ctx.strokeStyle = room_INK; ctx.lineWidth = w + 0.42; line(x1, y1, x2, y2);
+    ctx.strokeStyle = '#bd713c'; ctx.lineWidth = w + .08; line(x1, y1, x2, y2);
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = w * 0.35; line(x1 - 0.08, y1 - 0.08, x2 - 0.08, y2 - 0.08);
+  };
+
+  // A-frame back legs
+  tube(x - 4.6, y - 0.3, x - 6.6, y - 16.0, 0.52);
+  tube(x + 4.6, y - 0.3, x + 6.6, y - 16.0, 0.52);
+
+  // lower stabilizer bar (clean negative space above for drying indicators)
+  tube(x - 7.3, y - 5.6, x + 7.3, y - 5.6, 0.42);
+
+  // A-frame front legs
+  tube(x - 8.5, y - 0.3, x - 6.6, y - 16.0, 0.56);
+  tube(x + 8.5, y - 0.3, x + 6.6, y - 16.0, 0.56);
+
+  // teal rubber anti-slip foot caps
+  for (const fx of [x - 8.5, x - 4.6, x + 4.6, x + 8.5]) {
+    rr(fx - 0.55, y - 0.7, 1.1, 0.85, 0.35);
+    fill('#2fb5a5');
+    stroke(room_INK, 0.22);
+  }
+
+  // top clothesline bar
+  tube(x - 8.8, y - 16.0, x + 8.8, y - 16.0, 0.52);
+
+  // chunky teal plastic corner joints & end caps
+  for (const jx of [x - 6.6, x + 6.6]) {
+    circ(jx, y - 16.0, 0.72); fill('#2fb5a5'); stroke(room_INK, 0.24);
+    circ(jx - 0.18, y - 16.2, 0.2); fill('rgba(255,255,255,.55)');
+  }
+  for (const ex of [x - 8.8, x + 8.8]) {
+    circ(ex, y - 16.0, 0.46); fill('#f97316'); stroke(room_INK, 0.22);
+  }
+
+  // --- 3 HANGING SLOTS ---
+  G.rack.forEach((it, i) => {
+    const cx = x + (i - 1) * 5.6;
+
+    // hanging garment
+    if (it) {
+      const sway = Math.sin(now * 2.2 + i * 1.7) * 0.075 + (it.sw > 0 ? Math.sin(now * 18) * 0.36 * it.sw : 0);
+      const topY = y - 15.8 + (it.dry ? -Math.abs(Math.sin(now * 5 + i)) * 0.35 : 0);
+      // darken wet shirt naturally by shifting color slightly toward deeper cool tone
+      const shirtCol = it.dry ? it.c : room_shade(it.c, -Math.round(32 * (it.left / DRY)));
+      shirt(cx, topY, 5.2, shirtCol, sway);
+
+      if (!it.dry) {
+        // glistening wet sheen + darkened damp hem + tiny droplet beading at bottom hem
+        ctx.save();
+        ctx.translate(cx, topY);
+        ctx.rotate(sway);
+        // subtle cool wet shine on left chest
+        ctx.fillStyle = 'rgba(186,230,253,.48)';
+        ell(-0.62, 2.25, 0.42, 0.95, -0.1); ctx.fill();
+        circ(0.45, 3.35, 0.24); ctx.fill();
+        // hanging drop beading at bottom hem (cleanly above progress bar)
+        const dropP = (now * 1.6 + i * 0.7) % 1;
+        const dy = 5.1 + dropP * 0.55;
+        ctx.beginPath();
+        ctx.moveTo(0.85, dy - 0.38);
+        ctx.quadraticCurveTo(1.2, dy + 0.1, 0.85, dy + 0.3);
+        ctx.quadraticCurveTo(0.5, dy + 0.1, 0.85, dy - 0.38);
+        ctx.closePath();
+        fill('rgba(56,189,248,' + (1 - dropP * 0.45).toFixed(2) + ')');
+        ctx.restore();
+
+        // high-contrast drying progress bar cleanly below shirt hem
+        const pct = clamp(1 - it.left / DRY, 0, 1);
+        const by = y - 8.85;
+        // soft cream halo behind bar so it pops against wood & metal
+        rr(cx - 2.55, by - 0.15, 5.1, 1.45, 0.72);
+        fill('#fffaf0');
+        // dark warm-brown trough
+        rr(cx - 2.38, by, 4.76, 1.15, 0.58);
+        fill('#3d2c22');
+        if (pct > 0.02) {
+          const fw = Math.max(0.75, 4.46 * pct);
+          rr(cx - 2.23, by + 0.15, fw, 0.85, 0.42);
+          fill(pct > 0.75 ? '#2dd4bf' : '#38bdf8');
+          rr(cx - 2.08, by + 0.23, Math.max(0.35, fw - 0.3), 0.28, 0.14);
+          fill('rgba(255,255,255,.55)');
+        }
+        rr(cx - 2.38, by, 4.76, 1.15, 0.58);
+        stroke(room_INK, 0.24);
+      } else {
+        // cheerful dry sparkle on shirt + crisp green check badge cleanly below hem (never overlaps joints/neighbor shirts)
+        star(cx - 1.55, topY + 3.2, 0.58 + 0.15 * Math.sin(now * 6 + i), now * 2 + i);
+        fill('#fde047'); stroke(room_INK, 0.14);
+        star(cx + 1.45, topY + 1.8, 0.38 + 0.1 * Math.sin(now * 6 + i + 1.8), -now * 1.8);
+        fill('#fffbeb');
+
+        const bx = cx, by = y - 8.3;
+        const sc = 1 + Math.sin(now * 5.5 + i) * 0.05;
+        circ(bx, by + 0.18, 1.38 * sc);
+        fill('rgba(74,52,38,.20)');
+        circ(bx, by, 1.28 * sc);
+        fill('#22c55e');
+        stroke('#fffaf0', 0.36);
+        circ(bx, by, 1.46 * sc);
+        stroke(room_INK, 0.24);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 0.38;
+        ctx.beginPath();
+        ctx.moveTo(bx - 0.55 * sc, by + 0.02);
+        ctx.lineTo(bx - 0.12 * sc, by + 0.46 * sc);
+        ctx.lineTo(bx + 0.62 * sc, by - 0.5 * sc);
+        ctx.stroke();
+      }
+    }
+
+    // cute wooden clothespin clipped on top bar (drawn over shirt collar)
+    rr(cx - 0.42, y - 17.0, 0.84, 1.85, 0.28);
+    fill(it ? '#f59e0b' : '#cbd5e1');
+    stroke(room_INK, 0.22);
+    ctx.strokeStyle = 'rgba(74,52,38,.45)';
+    ctx.lineWidth = 0.18;
+    line(cx - 0.35, y - 16.0, cx + 0.35, y - 16.0);
+  });
+
+  ctx.restore();
+}
+
+function drawWardrobe(s) {
+  const x = s.x, y = s.y, o = Math.min(1, G.wardOpen * 1.6);
+  shadow(x, y, 7.2);
+
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  const props = img(ART.props);
+  if (props) {
+    ctx.drawImage(props,55,621,518,633,x-6.83,y-23.9,13.66,24.2);
+  } else {
+    // chunky wooden bun feet
+    rr(x - 5.3, y - 1.0, 2.0, 1.1, 0.45); fill('#7a4a1a'); stroke(room_INK, 0.26);
+    rr(x + 3.3, y - 1.0, 2.0, 1.1, 0.45); fill('#7a4a1a'); stroke(room_INK, 0.26);
+
+    // outer cabinet carcass
+    rr(x - 6.0, y - 23.0, 12.0, 22.3, 1.0);
+    fill('#9c6228');
+    ctx.save();
+    ctx.clip();
+    ctx.fillStyle = '#7d4c1c';
+    ctx.fillRect(x + 4.4, y - 23, 1.8, 22.5);
+    ctx.fillStyle = '#bd7e3c';
+    ctx.fillRect(x - 6.0, y - 23, 1.2, 22.5);
+    ctx.restore();
+    rr(x - 6.0, y - 23.0, 12.0, 22.3, 1.0);
+    stroke(room_INK, 0.32);
+
+  }
+  if (!props || o > 0) {
+    ctx.save();
+    if (props) {
+      ctx.translate(x,y-18.75);
+      ctx.scale(1,15.45/20.3);
+      ctx.translate(-x,22);
+    }
+    // cozy warm interior + shelves
+    rr(x - 5.15, y - 22.0, 10.3, 20.3, 0.5);
+    fill('#563315');
+    // top inner cabinet shadow
+    ctx.fillStyle = 'rgba(35,18,6,.35)';
+    ctx.fillRect(x - 5.15, y - 22.0, 10.3, 1.2);
+
+    for (let i = 1; i < 4; i++) {
+      const sy = y - 22.0 + i * 5.05;
+      ctx.fillStyle = '#9c6228';
+      ctx.fillRect(x - 5.15, sy - 0.25, 10.3, 0.55);
+      ctx.fillStyle = '#c98b47';
+      ctx.fillRect(x - 5.15, sy - 0.25, 10.3, 0.2);
+    }
+
+    // neatly folded laundry stacks matching G.loads (up to 12; center column fills first so stacks show as soon as doors open!)
+    const colOrder = [1, 0, 2];
+    for (let i = 0; i < Math.min(G.loads, 12); i++) {
+      const sh = 3 - (i % 4), col = colOrder[Math.floor(i / 4) % 3];
+      const sx = x - 4.65 + col * 3.25;
+      const sy = y - 22.0 + sh * 5.05 + 3.15;
+      const c1 = COLORS[(i * 3 + G.n) % COLORS.length];
+      const c2 = COLORS[(i * 3 + G.n + 2) % COLORS.length];
+      // bottom folded layer
+      rr(sx, sy + 0.72, 2.85, 0.82, 0.28); fill(c2); stroke(room_INK, 0.16);
+      // top folded layer with highlight
+      rr(sx + 0.08, sy, 2.7, 0.78, 0.28); fill(c1);
+      rr(sx + 0.25, sy + 0.1, 1.6, 0.22, 0.1); fill('rgba(255,255,255,.35)');
+      rr(sx + 0.08, sy, 2.7, 0.78, 0.28); stroke(room_INK, 0.16);
+    }
+
+    ctx.restore();
+    // double wooden doors opening smoothly with G.wardOpen
+    const dw = 5.12 * (1 - o * 0.78);
+    const drawDoor = (dx, isRight) => {
+      const dg = ctx.createLinearGradient(dx, 0, dx + dw, 0);
+      if (!isRight) {
+        dg.addColorStop(0, '#c27f32');
+        dg.addColorStop(0.35, '#df9e49');
+        dg.addColorStop(1, '#c88636');
+      } else {
+        dg.addColorStop(0, '#d89642');
+        dg.addColorStop(0.65, '#c48032');
+        dg.addColorStop(1, '#ab6c25');
+      }
+      rr(dx, y - 22.0, dw, 20.3, 0.45);
+      fill(dg);
+
+      // recessed decorative shaker door panel (when wide enough)
+      if (dw > 2.2) {
+        const pad = 0.72;
+        rr(dx + pad, y - 21.1, dw - pad * 2, 18.5, 0.35);
+        fill('rgba(255,244,215,.14)');
+        stroke('rgba(115,64,20,.42)', 0.22);
+        // top-left inner panel highlight & subtle vertical wood grain
+        ctx.strokeStyle = 'rgba(255,244,215,.35)';
+        ctx.lineWidth = 0.18;
+        line(dx + pad + 0.2, y - 20.9, dx + dw - pad - 0.2, y - 20.9);
+        ctx.strokeStyle = 'rgba(120,66,22,.14)';
+        ctx.lineWidth = 0.16;
+        line(dx + dw * 0.42, y - 20.2, dx + dw * 0.42, y - 3.6);
+        line(dx + dw * 0.68, y - 19.0, dx + dw * 0.68, y - 4.4);
+      }
+
+      rr(dx, y - 22.0, dw, 20.3, 0.45);
+      stroke(room_INK, 0.28);
+
+      // chunky brass knob
+      const kx = isRight ? dx + Math.min(0.95, dw * 0.45) : dx + dw - Math.min(0.95, dw * 0.45);
+      circ(kx + 0.1, y - 11.4, 0.56); fill('rgba(74,52,38,.25)');
+      circ(kx, y - 11.5, 0.56); fill('#fde047'); stroke(room_INK, 0.22);
+      circ(kx - 0.16, y - 11.68, 0.16); fill('#ffffff');
+    };
+    if (props) {
+      // Split the painted pair on the center seam and open onto the live shelves.
+      const w=5.15*(1-o*.82);
+      ctx.drawImage(props,119,756,192,403,x-5.15,y-18.75,w,15.45);
+      ctx.drawImage(props,312,756,192,403,x+5.15-w,y-18.75,w,15.45);
+    } else {
+      drawDoor(x - 5.15, false);
+      drawDoor(x + 5.15 - dw, true);
+
+      // chunky crown molding top
+      rr(x - 6.75, y - 24.2, 13.5, 1.85, 0.72);
+      fill('#8b5520');
+      rr(x - 6.45, y - 24.0, 12.9, 0.55, 0.3);
+      fill('#bc7c3c');
+      rr(x - 6.75, y - 24.2, 13.5, 1.85, 0.72);
+      stroke(room_INK, 0.32);
+
+    }
+  }
+  // --- LOADS / GOAL LABEL PILL ---
+  const lab = G.loads + '/' + G.cfg.goal;
+  const pw = txtW(lab, 2.2) + 2.8;
+  const ok = G.loads >= G.cfg.goal;
+  rr(x - pw / 2 + 0.15, y - 27.95, pw, 3.3, 1.65);
+  fill('rgba(74,52,38,.18)');
+  rr(x - pw / 2, y - 28.2, pw, 3.3, 1.65);
+  fill(ok ? '#22c55e' : '#fffaf0');
+  if (ok) {
+    rr(x - pw / 2 + 0.5, y - 27.95, pw - 1.0, 0.85, 0.45);
+    fill('rgba(255,255,255,.28)');
+  }
+  rr(x - pw / 2, y - 28.2, pw, 3.3, 1.65);
+  stroke(ok ? '#15803d' : room_INK, 0.26);
+  txt(lab, x, y - 26.5, 2.2, ok ? '#ffffff' : room_INK);
+  if (ok) {
+    star(x + pw / 2 - 0.1, y - 27.9, 0.72 + 0.14 * Math.sin(now * 6), now * 2.4);
+    fill('#fde047'); stroke(room_INK, 0.18);
+  }
+
+  ctx.restore();
+}
+
+function room_drawWindow(f,wallY) {
+  const {W,H}=L;
   // --- WINDOW: the sky is the clock ---
   const w = L.win;
   let a = 0, b = 0, k = 0;
@@ -980,192 +1923,10 @@ function drawRoom() {
     ctx.closePath();
     ctx.fill();
   }
-
-  // --- HANGING CEILING PENDANT LAMP + WARM EVENING GLOW ---
-  const lampX = W < 80 ? 34.4 : 49.4;
-  const lampY = W < 80 ? 4.8 : 5.6;
-  const glow = clamp((f - 0.38) / 0.36, 0, 1);
-
-  if (glow > 0.02) {
-    ctx.save();
-    ctx.translate(lampX, wallY + 13);
-    ctx.scale(1, .52);
-    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, 24);
-    pool.addColorStop(0, 'rgba(255,230,144,.68)');
-    pool.addColorStop(.58, 'rgba(255,197,99,.38)');
-    pool.addColorStop(1, 'rgba(255,189,84,0)');
-    ctx.globalAlpha = glow;
-    ctx.fillStyle = pool;
-    ctx.fillRect(-24, -24, 48, 48);
-    ctx.restore();
-
-    // warm golden light cone brightening as evening arrives
-    const lg = ctx.createLinearGradient(lampX, lampY, lampX, wallY + 18);
-    lg.addColorStop(0, 'rgba(255,234,142,' + (0.42 * glow).toFixed(3) + ')');
-    lg.addColorStop(0.55, 'rgba(255,214,115,' + (0.18 * glow).toFixed(3) + ')');
-    lg.addColorStop(1, 'rgba(255,214,115,0)');
-    ctx.fillStyle = lg;
-    ctx.beginPath();
-    ctx.moveTo(lampX - 2.6, lampY + 0.3);
-    ctx.lineTo(lampX + 2.6, lampY + 0.3);
-    ctx.lineTo(lampX + 20, wallY + 18);
-    ctx.lineTo(lampX - 20, wallY + 18);
-    ctx.closePath();
-    ctx.fill();
-    // cozy soft bulb glow rings
-    circ(lampX, lampY + 0.55, 2.8);
-    fill('rgba(255,244,175,' + (0.24 * glow).toFixed(3) + ')');
-    circ(lampX, lampY + 0.55, 1.85);
-    fill('rgba(255,250,205,' + (0.34 * glow).toFixed(3) + ')');
-  }
-
-  // ceiling mount & cord
-  rr(lampX - 1.1, -0.3, 2.2, 1.0, 0.4); fill('#4a3426');
-  ctx.strokeStyle = room_INK; ctx.lineWidth = 0.28;
-  line(lampX, 0.6, lampX, lampY - 2.2);
-
-  // glowing bulb peeking below dome
-  circ(lampX, lampY + 0.35, 0.85);
-  fill(glow > 0.05 ? '#fff7b0' : '#f3ead8');
-  stroke(room_INK, 0.2);
-
-  // rounded cozy pendant dome shade
-  ctx.beginPath();
-  ctx.moveTo(lampX - 3.0, lampY + 0.2);
-  ctx.quadraticCurveTo(lampX - 2.8, lampY - 2.35, lampX, lampY - 2.4);
-  ctx.quadraticCurveTo(lampX + 2.8, lampY - 2.35, lampX + 3.0, lampY + 0.2);
-  ctx.closePath();
-  fill('#fde047');
-  // bottom-right shade on dome
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = 'rgba(217,119,6,.25)';
-  ctx.fillRect(lampX + 0.4, lampY - 2.5, 3.0, 3.0);
-  // top-left highlight
-  ell(lampX - 1.1, lampY - 1.2, 0.9, 0.45, -0.45);
-  fill('rgba(255,255,255,.55)');
-  ctx.restore();
-  ctx.beginPath();
-  ctx.moveTo(lampX - 3.0, lampY + 0.2);
-  ctx.quadraticCurveTo(lampX - 2.8, lampY - 2.35, lampX, lampY - 2.4);
-  ctx.quadraticCurveTo(lampX + 2.8, lampY - 2.35, lampX + 3.0, lampY + 0.2);
-  ctx.closePath();
-  stroke(room_INK, 0.28);
-
-  // cap knob at top of dome
-  rr(lampX - 0.55, lampY - 2.8, 1.1, 0.65, 0.25); fill('#f97316'); stroke(room_INK, 0.22);
-
-  // live wall clock hands in landscape (tracks 16:00 -> 19:00 matching HUD clock!)
-  if (W >= 80) {
-    const cx = 82.0, cy = 7.6;
-    const mins = clamp(f * 180, 0, 180);
-    const hrA = -PI / 2 + ((4 + mins / 60) / 12) * TAU;
-    const minA = -PI / 2 + ((mins % 60) / 60) * TAU;
-    ctx.strokeStyle = room_INK;
-    ctx.lineWidth = 0.28;
-    line(cx, cy, cx + Math.cos(hrA) * 0.92, cy + Math.sin(hrA) * 0.92);
-    ctx.lineWidth = 0.21;
-    line(cx, cy, cx + Math.cos(minA) * 1.32, cy + Math.sin(minA) * 1.32);
-    circ(cx, cy, 0.24);
-    fill('#f97316');
-  }
-
   ctx.restore();
 }
 
-function drawPuddle(p) {
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  if (p.kind === 'juice') {
-    const r = p.r;
-    const h = room_hash(Math.round(p.x * 10), Math.round(p.y * 10));
-    const drawSplash = (ox, oy, sc) => {
-      ell(p.x + ox, p.y + oy, r * 0.98 * sc, r * 0.36 * sc);
-      ctx.fill();
-      ell(p.x + ox + r * 0.54 * sc, p.y + oy + r * 0.14 * sc, r * 0.48 * sc, r * 0.18 * sc, 0.1);
-      ctx.fill();
-      ell(p.x + ox - r * 0.56 * sc, p.y + oy - r * 0.11 * sc, r * 0.42 * sc, r * 0.16 * sc, -0.14);
-      ctx.fill();
-      ell(p.x + ox + r * 0.15 * sc, p.y + oy - r * 0.17 * sc, r * 0.38 * sc, r * 0.14 * sc);
-      ctx.fill();
-    };
-    // darker wet meniscus rim
-    ctx.fillStyle = 'rgba(217,86,18,.48)';
-    drawSplash(0.06, 0.14, 1.04);
-    // translucent vibrant orange juice body (floor grain subtly visible through!)
-    ctx.fillStyle = 'rgba(249,115,22,.74)';
-    drawSplash(0, 0, 1.0);
-    // bright sunlit juice highlight wash
-    ell(p.x - r * 0.18, p.y - r * 0.05, r * 0.52, r * 0.17);
-    fill('rgba(253,186,116,.45)');
-
-    // crisp satellite splash droplets around the puddle
-    const drops = [
-      [r * (1.06 + h * 0.15), -r * 0.18, r * 0.17, r * 0.08],
-      [-r * 1.02, r * 0.19, r * 0.15, r * 0.07],
-      [r * 0.72, -r * 0.30, r * 0.11, r * 0.06],
-      [-r * 0.38, r * 0.34, r * 0.13, r * 0.06],
-    ];
-    for (const d of drops) {
-      ell(p.x + d[0], p.y + d[1], d[2], d[3]);
-      fill('rgba(249,115,22,.82)');
-    }
-
-    // sharp curved liquid specular gleams
-    ctx.strokeStyle = 'rgba(255,255,255,.78)';
-    ctx.lineWidth = 0.24;
-    ctx.beginPath();
-    ctx.ellipse(p.x - r * 0.22, p.y - r * 0.04, r * 0.56, r * 0.19, 0, PI * 1.08, PI * 1.48);
-    ctx.stroke();
-    ctx.lineWidth = 0.18;
-    ctx.beginPath();
-    ctx.ellipse(p.x + r * 0.52, p.y + r * 0.13, r * 0.28, r * 0.09, 0.1, PI * 1.05, PI * 1.55);
-    ctx.stroke();
-  } else {
-    // soapy foam puddle: translucent wet base + fluffy iridescent bubble cluster
-    ell(p.x, p.y + 0.1, p.r * 1.05, p.r * 0.44);
-    fill('rgba(186,230,253,.45)');
-    for (let i = 0; i < 9; i++) {
-      const a = i * 0.78 + (p.x % 3);
-      const q = i === 0 ? 0 : p.r * (0.28 + 0.56 * ((i * 7) % 5) / 5);
-      const bx = p.x + Math.cos(a) * q;
-      const by = p.y + Math.sin(a) * q * 0.42 - 0.55;
-      const br = (i === 0 ? 1.45 : 0.95 + 0.35 * ((i * 3) % 3) / 2) + 0.18 * Math.sin(now * 3.2 + i * 1.4);
-      circ(bx, by, br);
-      fill('rgba(255,255,255,.94)');
-      // soft sky-blue lower shade inside bubble
-      ctx.save();
-      circ(bx, by, br);
-      ctx.clip();
-      circ(bx + br * 0.25, by + br * 0.35, br * 0.9);
-      fill('rgba(107,188,240,.28)');
-      ctx.restore();
-      circ(bx, by, br);
-      stroke('rgba(107,188,240,.85)', 0.18);
-      // crisp white bubble gleam
-      circ(bx - br * 0.34, by - br * 0.34, br * 0.24);
-      fill('#ffffff');
-    }
-  }
-  ctx.restore();
-}
-
-// ---------- drawing: furniture ----------
-function shadow(x, y, rx) {
-  ell(x + 0.15, y + 0.18, rx * 1.08, 1.25);
-  fill(room_SHAD_SOFT);
-  ell(x, y + 0.05, rx * 0.92, 0.95);
-  fill(room_SHAD);
-}
-
-function drawFridge(s) {
-  const x = s.x, y = s.y;
-  shadow(x, y, 6.2);
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
+function room_fridgeBody(x,y) {
   // little dark rubber feet
   rr(x - 4.5, y - 0.8, 1.8, 0.9, 0.35); fill('#5c4433'); stroke(room_INK, 0.24);
   rr(x + 2.7, y - 0.8, 1.8, 0.9, 0.35); fill('#5c4433'); stroke(room_INK, 0.24);
@@ -1239,161 +2000,9 @@ function drawFridge(s) {
   // freezer star magnet & blue dot magnet
   star(x - 2.3, y - 18.2, 0.78, 0.2); fill('#fde047'); stroke(room_INK, 0.18);
   circ(x + 0.55, y - 18.4, 0.52); fill('#6bbcf0'); stroke(room_INK, 0.2);
-
-  // --- COFFEE MUG ON TOP ---
-  const ready = G.coffee <= 0;
-  const my = y - 23.75 - (ready ? Math.abs(Math.sin(now * 4)) * 0.85 : 0);
-
-  if (ready) {
-    // warm welcoming halo behind ready coffee
-    circ(x, my, 3.1 + Math.sin(now * 5) * 0.25);
-    fill('rgba(253,224,71,.22)');
-  }
-
-  ctx.save();
-  ctx.globalAlpha = ready ? 1 : 0.4;
-  // mug shadow on fridge roof
-  ell(x - 0.1, y - 22.05, 1.7, 0.35); fill('rgba(74,52,38,.18)');
-
-  // mug handle
-  ctx.beginPath();
-  ctx.arc(x + 1.45, my + 0.05, 0.92, -1.25, 1.25);
-  stroke(room_INK, 0.62);
-  ctx.beginPath();
-  ctx.arc(x + 1.45, my + 0.05, 0.92, -1.2, 1.2);
-  stroke('#f97316', 0.3);
-
-  // mug cup body
-  rr(x - 1.7, my - 1.45, 3.1, 3.0, 0.65);
-  fill('#fffaf0');
-  ctx.save();
-  ctx.clip();
-  // orange cheerful band + right shade
-  ctx.fillStyle = '#f97316';
-  ctx.fillRect(x - 1.8, my - 0.15, 3.3, 1.15);
-  ctx.fillStyle = 'rgba(74,52,38,.16)';
-  ctx.fillRect(x + 0.5, my - 1.6, 1.1, 3.3);
-  // highlight
-  rr(x - 1.3, my - 1.0, 0.42, 2.0, 0.2);
-  fill('rgba(255,255,255,.55)');
-  ctx.restore();
-  rr(x - 1.7, my - 1.45, 3.1, 3.0, 0.65);
-  stroke(room_INK, 0.28);
-
-  // rich coffee inside rim
-  ell(x - 0.15, my - 1.15, 1.25, 0.36);
-  fill('#6b3a16');
-
-  // curling steam wisps when ready
-  if (ready) {
-    ctx.strokeStyle = 'rgba(255,255,255,.92)';
-    ctx.lineWidth = 0.34;
-    for (let i = -1; i <= 1; i++) {
-      ctx.beginPath();
-      for (let j = 0; j <= 6; j++) {
-        ctx.lineTo(x - 0.15 + i * 0.72 + Math.sin(now * 5.2 + j * 0.85 + i * 1.4) * 0.35, my - 1.9 - j * 0.42);
-      }
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-
-  // cooldown ring when coffee is brewing (high contrast on both wall and wood floor)
-  if (!ready) {
-    const pct = clamp(1 - G.coffee / 30, 0, 1);
-    circ(x, my, 2.55);
-    fill('rgba(43,45,66,.22)');
-    circ(x, my, 2.45);
-    stroke('rgba(74,52,38,.58)', 0.62);
-    ctx.beginPath();
-    ctx.arc(x, my, 2.45, -PI / 2, -PI / 2 + TAU * pct);
-    stroke('#fde047', 0.56);
-    ctx.beginPath();
-    ctx.arc(x, my, 2.45, -PI / 2, -PI / 2 + TAU * pct);
-    stroke('#f97316', 0.24);
-  }
-  ctx.restore();
 }
 
-function drawHamper(s) {
-  const x = s.x, y = s.y, n = Math.min(G.pile, 10), b = G.pileB;
-  const warn = G.pile >= 8;
-  const warnFlash = warn && Math.sin(now * 10) > 0;
-  shadow(x, y, 6.6);
-
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  // --- PILE OF CRUMPLED LAUNDRY (colorful layered mound!) ---
-  const slots = [
-    [-2.7, 0.0, 2.5, 1.35, -0.18],
-    [ 2.5, 0.1, 2.5, 1.35,  0.16],
-    [ 0.0, 0.5, 2.7, 1.45,  0.04],
-    [-2.2, 1.2, 2.35, 1.35, -0.22],
-    [ 2.1, 1.3, 2.35, 1.35,  0.2],
-    [-0.1, 1.9, 2.55, 1.4,  -0.06],
-    [-1.7, 2.7, 2.2, 1.3,   -0.16],
-    [ 1.6, 2.8, 2.2, 1.3,    0.18],
-    [ 0.0, 3.6, 2.35, 1.32,  0.05],
-    [ 0.2, 4.4, 2.15, 1.25, -0.12],
-  ];
-  for (let i = 0; i < n; i++) {
-    const sl = slots[i];
-    const px = x + sl[0];
-    const py = y - 10.25 - sl[1] - (i === n - 1 ? b * 1.35 : i >= n - 2 ? b * 0.65 : 0);
-    const col = room_PILE_COLS[i % room_PILE_COLS.length];
-    const rx = sl[2], ry = sl[3], rot = sl[4];
-    const bump = (i % 2 ? 1 : -1) * 0.16;
-
-    const clothPath = () => {
-      ctx.beginPath();
-      ctx.moveTo(-rx * 0.96, ry * 0.12);
-      ctx.bezierCurveTo(-rx * 1.04, -ry * 0.72, -rx * 0.42, -ry * (1.06 + bump), 0, -ry * (0.94 - bump * 0.5));
-      ctx.bezierCurveTo(rx * 0.46, -ry * (1.08 - bump), rx * 1.04, -ry * 0.68, rx * 0.98, ry * 0.16);
-      ctx.bezierCurveTo(rx * 0.94, ry * 0.96, rx * 0.36, ry * 1.04, 0, ry * 0.96);
-      ctx.bezierCurveTo(-rx * 0.42, ry * 1.04, -rx * 0.94, ry * 0.92, -rx * 0.96, ry * 0.12);
-      ctx.closePath();
-    };
-
-    ctx.save();
-    ctx.translate(px, py);
-    ctx.rotate(rot);
-    clothPath();
-    fill(col);
-    ctx.save();
-    ctx.clip();
-    // cel highlight top-left & shade bottom-right
-    ell(-rx * 0.3, -ry * 0.42, rx * 0.74, ry * 0.46);
-    fill('rgba(255,252,240,.34)');
-    ell(rx * 0.22, ry * 0.58, rx * 0.98, ry * 0.62);
-    fill('rgba(60,28,12,.22)');
-    // fabric stripes or polka dot on alternating items for cozy laundry variety
-    if (i % 3 === 1) {
-      ctx.fillStyle = 'rgba(255,255,255,.36)';
-      ctx.fillRect(-rx, -0.24, rx * 2, 0.44);
-    } else if (i % 3 === 2) {
-      ctx.fillStyle = 'rgba(255,255,255,.32)';
-      circ(-rx * 0.35, -0.1, 0.26); ctx.fill();
-      circ(rx * 0.32, 0.12, 0.24); ctx.fill();
-    }
-    ctx.restore();
-    // soft rumpled fabric crease lines
-    ctx.strokeStyle = 'rgba(74,52,38,.36)';
-    ctx.lineWidth = 0.19;
-    ctx.beginPath();
-    ctx.moveTo(-rx * 0.48, -ry * 0.12);
-    ctx.quadraticCurveTo(0, ry * 0.36, rx * 0.46, -ry * 0.08);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-rx * 0.22, -ry * 0.55);
-    ctx.quadraticCurveTo(rx * 0.08, -ry * 0.28, rx * 0.28, -ry * 0.48);
-    ctx.stroke();
-    clothPath();
-    stroke(room_INK, 0.26);
-    ctx.restore();
-  }
-
+function room_basketBody(x,y,warnFlash) {
   // --- WOVEN WICKER BASKET BODY ---
   const bPath = () => {
     ctx.beginPath();
@@ -1464,83 +2073,9 @@ function drawHamper(s) {
   ctx.restore();
   rr(x - 6.1, y - 10.2, 12.2, 1.85, 0.9);
   stroke(room_INK, 0.32);
-
-  // cute sleeve & sock peeking over the rim when pile grows!
-  if (n >= 3) {
-    ctx.save();
-    ctx.translate(x - 3.9, y - 9.45);
-    ctx.rotate(0.28);
-    rr(-0.7, -0.4, 1.45, 2.15, 0.55);
-    fill('#6bbcf0');
-    stroke(room_INK, 0.24);
-    ctx.restore();
-  }
-  if (n >= 5) {
-    ctx.save();
-    ctx.translate(x + 2.4, y - 9.35);
-    ctx.rotate(-0.32);
-    rr(-0.55, -0.35, 1.15, 1.75, 0.45);
-    fill('#fde047');
-    ctx.fillStyle = '#fffaf0';
-    ctx.fillRect(-0.45, 0.75, 0.95, 0.38);
-    rr(-0.55, -0.35, 1.15, 1.75, 0.45);
-    stroke(room_INK, 0.22);
-    ctx.restore();
-  }
-
-  // --- STINK LINES (>= 7) ---
-  if (G.pile >= 7) {
-    const topY = y - 11.4 - slots[n - 1][1] - 1.1;
-    ctx.strokeStyle = 'rgba(116,184,22,.88)';
-    ctx.lineWidth = 0.38;
-    for (let i = -1; i <= 1; i++) {
-      ctx.beginPath();
-      for (let j = 0; j <= 6; j++) {
-        ctx.lineTo(x + i * 2.8 + Math.sin(now * 4.2 + j * 0.9 + i * 1.5) * 0.55, topY - j * 0.58);
-      }
-      ctx.stroke();
-    }
-  }
-
-  // --- NUMBER BADGE (> 0) ---
-  if (G.pile > 0) {
-    const bx = x + 5.5, by = y - 10.55;
-    const sc = warn ? 1 + Math.abs(Math.sin(now * 8)) * 0.08 : 1;
-    circ(bx, by, 1.85 * sc);
-    fill(warn ? '#ef4444' : '#3d2c22');
-    stroke('#fffaf0', 0.38);
-    circ(bx, by, 2.02 * sc);
-    stroke(room_INK, 0.24);
-    txt(String(G.pile), bx, by + 0.05, 2.05 * sc, '#ffffff');
-  }
-  ctx.restore();
 }
 
-function drawMachine(s) {
-  const wash = M.state === 'washing' && !M.paused;
-  const spin = wash ? M.spin : 0;
-  const x = s.x + (wash ? Math.sin(M.ang * 3) * (.08 + spin * .28) : 0);
-  const settle = M.settle / .64;
-  const y = s.y - .95 * settle * Math.abs(Math.sin(settle * TAU));
-
-  shadow(s.x, s.y, 8.6);
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  // cartoon spin vibration arcs on sides during final spin
-  if (spin) {
-    ctx.strokeStyle = 'rgba(74,52,38,' + .45 * spin + ')';
-    ctx.lineWidth = 0.28;
-    for (const sd of [-1, 1]) {
-      for (let i = 0; i < 2; i++) {
-        ctx.beginPath();
-        ctx.arc(x + sd * (7.9 + i * 0.7), y - 9.5, 2.5 + i * 0.8, sd > 0 ? -0.6 : PI - 0.6, sd > 0 ? 0.6 : PI + 0.6);
-        ctx.stroke();
-      }
-    }
-  }
-
+function room_machineBody(x,y,wash) {
   // sturdy rubber feet
   rr(x - 6.4, y - 0.85, 2.2, 1.0, 0.4); fill('#64748b'); stroke(room_INK, 0.24);
   rr(x + 4.2, y - 0.85, 2.2, 1.0, 0.4); fill('#64748b'); stroke(room_INK, 0.24);
@@ -1629,19 +2164,9 @@ function drawMachine(s) {
   const ka = M.state === 'washing' ? M.ang * .42 - .6 : M.state === 'done' ? -PI / 2 : -0.6;
   ctx.strokeStyle = '#2fb5a5'; ctx.lineWidth = 0.38;
   line(kx, ky, kx + Math.cos(ka) * 0.85, ky + Math.sin(ka) * 0.85);
+}
 
-  // --- PORTHOLE DOOR ---
-  const cx = x, cy = y - 6.9;
-
-  // green celebration pulse when done (behind door ring)
-  if (M.state === 'done') {
-    const pulse = Math.abs(Math.sin(now * 5));
-    circ(cx, cy, 5.9 + pulse * 1.0);
-    stroke('rgba(74,222,128,' + (0.85 - pulse * 0.35) + ')', 0.65);
-    circ(cx, cy, 6.2 + pulse * 0.5);
-    fill('rgba(74,222,128,.12)');
-  }
-
+function room_doorRing(cx,cy) {
   // chunky outer door ring
   circ(cx + 0.18, cy + 0.25, 5.65); fill('rgba(74,52,38,.16)');
   circ(cx, cy, 5.6); fill('#e2e8f0');
@@ -1661,417 +2186,32 @@ function drawMachine(s) {
 
   // inner rubber gasket
   circ(cx, cy, 4.55); fill('#64748b'); stroke(room_INK, 0.24);
-
-  // clipped drum interior
-  ctx.save();
-  circ(cx, cy, 4.25);
-  ctx.clip();
-
-  ctx.fillStyle = M.state === 'musty' ? '#405a17' : '#14314e';
-  ctx.fillRect(cx - 5, cy - 5, 10, 10);
-
-  // rotating stainless drum ribs & subtle back ring
-  ctx.strokeStyle = M.state === 'musty' ? 'rgba(132,170,60,.25)' : 'rgba(148,197,235,.22)';
-  ctx.lineWidth = 0.45;
-  circ(cx, cy, 2.35); ctx.stroke();
-  for (let i = 0; i < 3; i++) {
-    const ba = M.ang + i * TAU / 3;
-    line(cx + Math.cos(ba) * 2.5, cy + Math.sin(ba) * 2.5, cx + Math.cos(ba) * 4.3, cy + Math.sin(ba) * 4.3);
-  }
-
-  if (M.load) {
-    // back sloshing water layer
-    if (M.state === 'washing') {
-      ctx.beginPath();
-      ctx.moveTo(cx - 5, cy + 5);
-      for (let i = 0; i <= 10; i++) {
-        ctx.lineTo(cx - 5 + i, cy + 0.1 + Math.sin(now * (wash ? 6 : 1) + i * 0.8 + 1.5) * (wash ? 0.65 : 0.15));
-      }
-      ctx.lineTo(cx + 5, cy + 5);
-      ctx.closePath();
-      fill('rgba(56,189,248,.65)');
-    }
-
-    // A rib lifts a fold on the left, then drops it across the drum.
-    // In the fast spin centrifugal force pins it to the rim.
-    const moving = M.state === 'washing' ? smooth(M.left / .85) * smooth((WASH - M.left) / .55) : 0;
-    for (let i = 0; i < 3; i++) {
-      const phase = M.ang + [0, 1.45, 3.9][i];
-      const u = (phase % TAU) / TAU;
-      const lift = Math.min(1, u / .63);
-      const fall = clamp((u - .63) / .29, 0, 1);
-      const arc = 1.1 + 2.85 * lift;
-      const r = 2.35 + i * .24;
-      const tx = lerp(Math.cos(arc), Math.cos(1.1), fall) * r;
-      const ty = lerp(Math.sin(arc), Math.sin(1.1), fall * fall) * r;
-      const bx = cx + lerp((i - 1) * 2.15, lerp(tx, Math.cos(phase) * r, M.spin), moving);
-      const by = cy + lerp(i === 1 ? 1.9 : 2.55, lerp(ty, Math.sin(phase) * r, M.spin), moving);
-      const a = phase + Math.sin(u * TAU) * .55;
-      const col = i === 1 ? '#fffaf0' : M.state === 'musty' ? '#9ea845' : (i === 2 ? room_shade(M.load.c, 22) : M.load.c);
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(a);
-      const squash = Math.max(0, 1 - Math.abs(u - .92) * 19) * (1 - M.spin) * moving;
-      ctx.scale(1 + .15 * squash, 1 - .24 * squash);
-      ell(0, 0, 1.95, 1.42);
-      fill(col);
-      ell(-0.45, -0.42, 0.95, 0.45);
-      fill('rgba(255,255,255,.32)');
-      ell(0.25, 0.55, 1.25, 0.45);
-      fill('rgba(60,28,12,.16)');
-      ell(0, 0, 1.95, 1.42);
-      stroke('rgba(74,52,38,.45)', 0.22);
-      ctx.restore();
-    }
-
-    // front sloshing soapy water wave + crisp white foam crest
-    if (M.state === 'washing') {
-      ctx.beginPath();
-      ctx.moveTo(cx - 5, cy + 5);
-      for (let i = 0; i <= 10; i++) {
-        ctx.lineTo(cx - 5 + i, cy + 0.55 + Math.sin(now * (wash ? 7.5 : 1.1) + i * 0.9) * (wash ? 0.72 : 0.15));
-      }
-      ctx.lineTo(cx + 5, cy + 5);
-      ctx.closePath();
-      fill('rgba(125,211,252,.78)');
-
-      // white foam crest along wave top
-      ctx.beginPath();
-      for (let i = 0; i <= 10; i++) {
-        const wx = cx - 5 + i, wy = cy + 0.55 + Math.sin(now * (wash ? 7.5 : 1.1) + i * 0.9) * (wash ? 0.72 : 0.15);
-        if (i === 0) ctx.moveTo(wx, wy); else ctx.lineTo(wx, wy);
-      }
-      stroke('rgba(255,255,255,.88)', 0.42);
-
-      // white soapy bubbles swirling inside
-      if (wash) {
-        for (let i = 0; i < 7; i++) {
-          const sx = cx + Math.cos(M.ang * 0.75 + i * 1.05) * (1.8 + (i % 3) * 0.75);
-          const sy = cy + Math.sin(M.ang * 0.95 + i * 1.65) * (1.8 + ((i + 1) % 3) * 0.65);
-          circ(sx, sy, 0.42 + 0.22 * (i % 3));
-          fill('rgba(255,255,255,.88)');
-        }
-      }
-    }
-  }
-  // subtle dark upper inner rim shadow for recessed porthole depth
-  ctx.beginPath();
-  ctx.arc(cx, cy + 0.35, 4.3, PI * 1.05, PI * 1.95);
-  stroke('rgba(10,22,40,.38)', 0.6);
-  ctx.restore(); // end drum clip
-
-  // curved glass specular shine
-  ctx.beginPath();
-  ctx.arc(cx, cy, 3.25, PI * 1.08, PI * 1.46);
-  stroke('rgba(255,255,255,.68)', 0.68);
-  circ(cx - 2.35, cy + 1.45, 0.32); fill('rgba(255,255,255,.45)');
-
-  // clear pause badge overlay on porthole when Davi hit pause
-  if (M.state === 'washing' && M.paused) {
-    const ps = 1 + Math.sin(now * 8) * 0.06;
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(ps, ps);
-    circ(0, 0, 2.45);
-    fill('rgba(239,68,68,.88)');
-    stroke('#fffaf0', 0.34);
-    circ(0, 0, 2.62);
-    stroke(room_INK, 0.24);
-    rr(-1.05, -1.15, 0.72, 2.3, 0.3); fill('#fffaf0');
-    rr(0.33, -1.15, 0.72, 2.3, 0.3); fill('#fffaf0');
-    ctx.restore();
-  }
-
-  // cheerful sparkles around porthole when wash is done
-  if (M.state === 'done') {
-    star(cx - 5.2, cy - 3.6, 0.78 + 0.18 * Math.sin(now * 6), now * 2.2);
-    fill('#fde047'); stroke(room_INK, 0.16);
-    star(cx + 5.1, cy + 3.4, 0.62 + 0.16 * Math.sin(now * 6 + 2), -now * 2.0);
-    fill('#86efac'); stroke(room_INK, 0.16);
-  }
-
-  // musty green stink wisps + drifting green puffs
-  if (M.state === 'musty') {
-    ctx.strokeStyle = 'rgba(116,184,22,.9)';
-    ctx.lineWidth = 0.42;
-    for (let i = -1; i <= 1; i++) {
-      ctx.beginPath();
-      for (let j = 0; j <= 6; j++) {
-        ctx.lineTo(x + i * 3.5 + Math.sin(now * 4 + j * 0.9 + i * 1.4) * 0.7, y - 18.4 - j * 0.72);
-      }
-      ctx.stroke();
-    }
-    for (let i = 0; i < 3; i++) {
-      const p = (now * 0.65 + i * 0.33) % 1;
-      const px = x + (i - 1) * 3.8 + Math.sin(now * 3.5 + i * 2) * 0.8;
-      const py = y - 18.5 - p * 4.5;
-      circ(px, py, (0.55 + (i % 2) * 0.2) * (1 - p * 0.4));
-      fill('rgba(132,204,22,' + (0.65 * (1 - p)).toFixed(2) + ')');
-    }
-  }
-  ctx.restore();
 }
 
-function drawRack(s) {
-  const x = s.x, y = s.y;
-  shadow(x, y, 9.6);
-
+// Live expressions on the painted control strip.
+function room_washerFace(x,y) {
+  const pleased = M.state==='done', worried = M.state==='musty'||M.paused;
+  const blink = now%3.3 < .13 || M.spin>.65 || pleased;
   ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  // helper for chunky outlined metal tubes
-  const tube = (x1, y1, x2, y2, w) => {
-    ctx.strokeStyle = room_INK; ctx.lineWidth = w + 0.42; line(x1, y1, x2, y2);
-    ctx.strokeStyle = '#dce5ef'; ctx.lineWidth = w; line(x1, y1, x2, y2);
-    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = w * 0.35; line(x1 - 0.08, y1 - 0.08, x2 - 0.08, y2 - 0.08);
-  };
-
-  // A-frame back legs
-  tube(x - 4.6, y - 0.3, x - 6.6, y - 16.0, 0.52);
-  tube(x + 4.6, y - 0.3, x + 6.6, y - 16.0, 0.52);
-
-  // lower stabilizer bar (clean negative space above for drying indicators)
-  tube(x - 7.3, y - 5.6, x + 7.3, y - 5.6, 0.42);
-
-  // A-frame front legs
-  tube(x - 8.5, y - 0.3, x - 6.6, y - 16.0, 0.56);
-  tube(x + 8.5, y - 0.3, x + 6.6, y - 16.0, 0.56);
-
-  // teal rubber anti-slip foot caps
-  for (const fx of [x - 8.5, x - 4.6, x + 4.6, x + 8.5]) {
-    rr(fx - 0.55, y - 0.7, 1.1, 0.85, 0.35);
-    fill('#2fb5a5');
-    stroke(room_INK, 0.22);
-  }
-
-  // top clothesline bar
-  tube(x - 8.8, y - 16.0, x + 8.8, y - 16.0, 0.52);
-
-  // chunky teal plastic corner joints & end caps
-  for (const jx of [x - 6.6, x + 6.6]) {
-    circ(jx, y - 16.0, 0.72); fill('#2fb5a5'); stroke(room_INK, 0.24);
-    circ(jx - 0.18, y - 16.2, 0.2); fill('rgba(255,255,255,.55)');
-  }
-  for (const ex of [x - 8.8, x + 8.8]) {
-    circ(ex, y - 16.0, 0.46); fill('#f97316'); stroke(room_INK, 0.22);
-  }
-
-  // --- 3 HANGING SLOTS ---
-  G.rack.forEach((it, i) => {
-    const cx = x + (i - 1) * 5.6;
-
-    // hanging garment
-    if (it) {
-      const sway = Math.sin(now * 2.2 + i * 1.7) * 0.075 + (it.sw > 0 ? Math.sin(now * 18) * 0.36 * it.sw : 0);
-      const topY = y - 15.8 + (it.dry ? -Math.abs(Math.sin(now * 5 + i)) * 0.35 : 0);
-      // darken wet shirt naturally by shifting color slightly toward deeper cool tone
-      const shirtCol = it.dry ? it.c : room_shade(it.c, -Math.round(32 * (it.left / DRY)));
-      shirt(cx, topY, 5.2, shirtCol, sway);
-
-      if (!it.dry) {
-        // glistening wet sheen + darkened damp hem + tiny droplet beading at bottom hem
-        ctx.save();
-        ctx.translate(cx, topY);
-        ctx.rotate(sway);
-        // subtle cool wet shine on left chest
-        ctx.fillStyle = 'rgba(186,230,253,.48)';
-        ell(-0.62, 2.25, 0.42, 0.95, -0.1); ctx.fill();
-        circ(0.45, 3.35, 0.24); ctx.fill();
-        // hanging drop beading at bottom hem (cleanly above progress bar)
-        const dropP = (now * 1.6 + i * 0.7) % 1;
-        const dy = 5.1 + dropP * 0.55;
-        ctx.beginPath();
-        ctx.moveTo(0.85, dy - 0.38);
-        ctx.quadraticCurveTo(1.2, dy + 0.1, 0.85, dy + 0.3);
-        ctx.quadraticCurveTo(0.5, dy + 0.1, 0.85, dy - 0.38);
-        ctx.closePath();
-        fill('rgba(56,189,248,' + (1 - dropP * 0.45).toFixed(2) + ')');
-        ctx.restore();
-
-        // high-contrast drying progress bar cleanly below shirt hem
-        const pct = clamp(1 - it.left / DRY, 0, 1);
-        const by = y - 8.85;
-        // soft cream halo behind bar so it pops against wood & metal
-        rr(cx - 2.55, by - 0.15, 5.1, 1.45, 0.72);
-        fill('#fffaf0');
-        // dark warm-brown trough
-        rr(cx - 2.38, by, 4.76, 1.15, 0.58);
-        fill('#3d2c22');
-        if (pct > 0.02) {
-          const fw = Math.max(0.75, 4.46 * pct);
-          rr(cx - 2.23, by + 0.15, fw, 0.85, 0.42);
-          fill(pct > 0.75 ? '#2dd4bf' : '#38bdf8');
-          rr(cx - 2.08, by + 0.23, Math.max(0.35, fw - 0.3), 0.28, 0.14);
-          fill('rgba(255,255,255,.55)');
-        }
-        rr(cx - 2.38, by, 4.76, 1.15, 0.58);
-        stroke(room_INK, 0.24);
-      } else {
-        // cheerful dry sparkle on shirt + crisp green check badge cleanly below hem (never overlaps joints/neighbor shirts)
-        star(cx - 1.55, topY + 3.2, 0.58 + 0.15 * Math.sin(now * 6 + i), now * 2 + i);
-        fill('#fde047'); stroke(room_INK, 0.14);
-        star(cx + 1.45, topY + 1.8, 0.38 + 0.1 * Math.sin(now * 6 + i + 1.8), -now * 1.8);
-        fill('#fffbeb');
-
-        const bx = cx, by = y - 8.3;
-        const sc = 1 + Math.sin(now * 5.5 + i) * 0.05;
-        circ(bx, by + 0.18, 1.38 * sc);
-        fill('rgba(74,52,38,.20)');
-        circ(bx, by, 1.28 * sc);
-        fill('#22c55e');
-        stroke('#fffaf0', 0.36);
-        circ(bx, by, 1.46 * sc);
-        stroke(room_INK, 0.24);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 0.38;
-        ctx.beginPath();
-        ctx.moveTo(bx - 0.55 * sc, by + 0.02);
-        ctx.lineTo(bx - 0.12 * sc, by + 0.46 * sc);
-        ctx.lineTo(bx + 0.62 * sc, by - 0.5 * sc);
-        ctx.stroke();
-      }
-    }
-
-    // cute wooden clothespin clipped on top bar (drawn over shirt collar)
-    rr(cx - 0.42, y - 17.0, 0.84, 1.85, 0.28);
-    fill(it ? '#f59e0b' : '#cbd5e1');
-    stroke(room_INK, 0.22);
-    ctx.strokeStyle = 'rgba(74,52,38,.45)';
-    ctx.lineWidth = 0.18;
-    line(cx - 0.35, y - 16.0, cx + 0.35, y - 16.0);
-  });
-
-  ctx.restore();
-}
-
-function drawWardrobe(s) {
-  const x = s.x, y = s.y, o = Math.min(1, G.wardOpen * 1.6);
-  shadow(x, y, 7.2);
-
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-
-  // chunky wooden bun feet
-  rr(x - 5.3, y - 1.0, 2.0, 1.1, 0.45); fill('#7a4a1a'); stroke(room_INK, 0.26);
-  rr(x + 3.3, y - 1.0, 2.0, 1.1, 0.45); fill('#7a4a1a'); stroke(room_INK, 0.26);
-
-  // outer cabinet carcass
-  rr(x - 6.0, y - 23.0, 12.0, 22.3, 1.0);
-  fill('#9c6228');
-  ctx.save();
-  ctx.clip();
-  ctx.fillStyle = '#7d4c1c';
-  ctx.fillRect(x + 4.4, y - 23, 1.8, 22.5);
-  ctx.fillStyle = '#bd7e3c';
-  ctx.fillRect(x - 6.0, y - 23, 1.2, 22.5);
-  ctx.restore();
-  rr(x - 6.0, y - 23.0, 12.0, 22.3, 1.0);
-  stroke(room_INK, 0.32);
-
-  // cozy warm interior + shelves
-  rr(x - 5.15, y - 22.0, 10.3, 20.3, 0.5);
-  fill('#563315');
-  // top inner cabinet shadow
-  ctx.fillStyle = 'rgba(35,18,6,.35)';
-  ctx.fillRect(x - 5.15, y - 22.0, 10.3, 1.2);
-
-  for (let i = 1; i < 4; i++) {
-    const sy = y - 22.0 + i * 5.05;
-    ctx.fillStyle = '#9c6228';
-    ctx.fillRect(x - 5.15, sy - 0.25, 10.3, 0.55);
-    ctx.fillStyle = '#c98b47';
-    ctx.fillRect(x - 5.15, sy - 0.25, 10.3, 0.2);
-  }
-
-  // neatly folded laundry stacks matching G.loads (up to 12; center column fills first so stacks show as soon as doors open!)
-  const colOrder = [1, 0, 2];
-  for (let i = 0; i < Math.min(G.loads, 12); i++) {
-    const sh = 3 - (i % 4), col = colOrder[Math.floor(i / 4) % 3];
-    const sx = x - 4.65 + col * 3.25;
-    const sy = y - 22.0 + sh * 5.05 + 3.15;
-    const c1 = COLORS[(i * 3 + G.n) % COLORS.length];
-    const c2 = COLORS[(i * 3 + G.n + 2) % COLORS.length];
-    // bottom folded layer
-    rr(sx, sy + 0.72, 2.85, 0.82, 0.28); fill(c2); stroke(room_INK, 0.16);
-    // top folded layer with highlight
-    rr(sx + 0.08, sy, 2.7, 0.78, 0.28); fill(c1);
-    rr(sx + 0.25, sy + 0.1, 1.6, 0.22, 0.1); fill('rgba(255,255,255,.35)');
-    rr(sx + 0.08, sy, 2.7, 0.78, 0.28); stroke(room_INK, 0.16);
-  }
-
-  // double wooden doors opening smoothly with G.wardOpen
-  const dw = 5.12 * (1 - o * 0.78);
-  const drawDoor = (dx, isRight) => {
-    const dg = ctx.createLinearGradient(dx, 0, dx + dw, 0);
-    if (!isRight) {
-      dg.addColorStop(0, '#c27f32');
-      dg.addColorStop(0.35, '#df9e49');
-      dg.addColorStop(1, '#c88636');
+  ctx.translate(x-1.82,y-15.15);
+  for(const side of [-1,1]) {
+    const ex=side*2.03;
+    ell(ex+side*.43,.46,.54,.25,-.2); fill('#ee885e');
+    if(blink){
+      ctx.beginPath();ctx.arc(ex,.18,.51,PI*1.08,PI*1.92);stroke('#492215',.29);
     } else {
-      dg.addColorStop(0, '#d89642');
-      dg.addColorStop(0.65, '#c48032');
-      dg.addColorStop(1, '#ab6c25');
+      ell(ex,-.14,.42,.6); fill('#482213');
+      circ(ex-.12,-.36,.14);fill('#fffbdf');
     }
-    rr(dx, y - 22.0, dw, 20.3, 0.45);
-    fill(dg);
-
-    // recessed decorative shaker door panel (when wide enough)
-    if (dw > 2.2) {
-      const pad = 0.72;
-      rr(dx + pad, y - 21.1, dw - pad * 2, 18.5, 0.35);
-      fill('rgba(255,244,215,.14)');
-      stroke('rgba(115,64,20,.42)', 0.22);
-      // top-left inner panel highlight & subtle vertical wood grain
-      ctx.strokeStyle = 'rgba(255,244,215,.35)';
-      ctx.lineWidth = 0.18;
-      line(dx + pad + 0.2, y - 20.9, dx + dw - pad - 0.2, y - 20.9);
-      ctx.strokeStyle = 'rgba(120,66,22,.14)';
-      ctx.lineWidth = 0.16;
-      line(dx + dw * 0.42, y - 20.2, dx + dw * 0.42, y - 3.6);
-      line(dx + dw * 0.68, y - 19.0, dx + dw * 0.68, y - 4.4);
-    }
-
-    rr(dx, y - 22.0, dw, 20.3, 0.45);
-    stroke(room_INK, 0.28);
-
-    // chunky brass knob
-    const kx = isRight ? dx + Math.min(0.95, dw * 0.45) : dx + dw - Math.min(0.95, dw * 0.45);
-    circ(kx + 0.1, y - 11.4, 0.56); fill('rgba(74,52,38,.25)');
-    circ(kx, y - 11.5, 0.56); fill('#fde047'); stroke(room_INK, 0.22);
-    circ(kx - 0.16, y - 11.68, 0.16); fill('#ffffff');
-  };
-  drawDoor(x - 5.15, false);
-  drawDoor(x + 5.15 - dw, true);
-
-  // chunky crown molding top
-  rr(x - 6.75, y - 24.2, 13.5, 1.85, 0.72);
-  fill('#8b5520');
-  rr(x - 6.45, y - 24.0, 12.9, 0.55, 0.3);
-  fill('#bc7c3c');
-  rr(x - 6.75, y - 24.2, 13.5, 1.85, 0.72);
-  stroke(room_INK, 0.32);
-
-  // --- LOADS / GOAL LABEL PILL ---
-  const lab = G.loads + '/' + G.cfg.goal;
-  const pw = txtW(lab, 2.2) + 2.8;
-  const ok = G.loads >= G.cfg.goal;
-  rr(x - pw / 2 + 0.15, y - 27.95, pw, 3.3, 1.65);
-  fill('rgba(74,52,38,.18)');
-  rr(x - pw / 2, y - 28.2, pw, 3.3, 1.65);
-  fill(ok ? '#22c55e' : '#fffaf0');
-  if (ok) {
-    rr(x - pw / 2 + 0.5, y - 27.95, pw - 1.0, 0.85, 0.45);
-    fill('rgba(255,255,255,.28)');
   }
-  rr(x - pw / 2, y - 28.2, pw, 3.3, 1.65);
-  stroke(ok ? '#15803d' : room_INK, 0.26);
-  txt(lab, x, y - 26.5, 2.2, ok ? '#ffffff' : room_INK);
-  if (ok) {
-    star(x + pw / 2 - 0.1, y - 27.9, 0.72 + 0.14 * Math.sin(now * 6), now * 2.4);
-    fill('#fde047'); stroke(room_INK, 0.18);
+  ctx.beginPath();
+  ctx.moveTo(-.74,.06);ctx.quadraticCurveTo(0,worried?-.8:.68,.74,.06);
+  if(pleased || M.state==='washing'&&!M.paused){
+    ctx.quadraticCurveTo(0,1.72,-.74,.06);fill('#cf5042');
   }
-
+  stroke('#482213',.23);
   ctx.restore();
+  const a=M.ang*.47-.8;
+  ctx.strokeStyle='#863f21';ctx.lineWidth=.25;
+  line(x+4.74,y-15.06,x+4.74+Math.cos(a)*.67,y-15.06+Math.sin(a)*.67);
 }

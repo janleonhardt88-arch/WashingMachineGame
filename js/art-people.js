@@ -200,19 +200,24 @@ function drawCarry(c,x,y){
   ctx.save();
 
   if(c.k==='clean'){
-    const layers=[
-      {w:4.1,y:y-.95,c:col,d:colD,h:colH},
-      {w:3.9,y:y-1.78,c:'#fffdf8',d:'#dfd4c4',h:'#ffffff'},
-      {w:3.7,y:y-2.58,c:ppl_shade(col,.18),d:colD,h:ppl_shade(col,.5)},
-    ];
-    for(const l of layers){
-      ppl_shape(()=>rr(x-l.w/2,l.y,l.w,.9,.34),l.c,()=>{
-        ctx.fillStyle=l.d;ctx.fillRect(x-l.w/2,l.y+.54,l.w,.42);
-        ctx.fillRect(x+l.w*.22,l.y,l.w*.35,.95);
-        rr(x-l.w/2+.25,l.y+.12,l.w*.55,.22,.1);fill(l.h);
-      },lw*.9);
-      ctx.strokeStyle=l.d;ctx.lineWidth=lw*.65;ctx.lineCap='round';
-      line(x-l.w*.18,l.y+.46,x+l.w*.18,l.y+.46);
+    const cloth=img(ART.details);
+    if(cloth){
+      ctx.drawImage(cloth,10,644,580,585,x-2.25,y-3.85,4.5,4.1);
+    }else{
+      const layers=[
+        {w:4.1,y:y-.95,c:col,d:colD,h:colH},
+        {w:3.9,y:y-1.78,c:'#fffdf8',d:'#dfd4c4',h:'#ffffff'},
+        {w:3.7,y:y-2.58,c:ppl_shade(col,.18),d:colD,h:ppl_shade(col,.5)},
+      ];
+      for(const l of layers){
+        ppl_shape(()=>rr(x-l.w/2,l.y,l.w,.9,.34),l.c,()=>{
+          ctx.fillStyle=l.d;ctx.fillRect(x-l.w/2,l.y+.54,l.w,.42);
+          ctx.fillRect(x+l.w*.22,l.y,l.w*.35,.95);
+          rr(x-l.w/2+.25,l.y+.12,l.w*.55,.22,.1);fill(l.h);
+        },lw*.9);
+        ctx.strokeStyle=l.d;ctx.lineWidth=lw*.65;ctx.lineCap='round';
+        line(x-l.w*.18,l.y+.46,x+l.w*.18,l.y+.46);
+      }
     }
     const sp1=.78+.2*Math.sin(now*7),sp2=.48+.15*Math.sin(now*7+2.2);
     star(x+2.15,y-3.15,sp1,now*1.8);fill('#fde047');ppl_stroke(lw*.6);
@@ -479,6 +484,19 @@ function drawFace(hx,hy,f,moodName,seed,skin,opts){
 }
 
 // ---------- drawing: person (Mama, Papa, Emilia) ----------
+// Source rectangles are measured on the 1254px sheet. Register each chin
+// against the moving neck so the same eye and mouth rig fits every pose.
+const heads={
+  mom: [54,0,550,657,6.45,7.36],
+  dad: [650,38,550,618,6.35,6.9],
+  girl:[0,707,678,520,8.15,6.15],
+  baby:[672,680,554,553,6.3,6.3]
+};
+function paintedHead(sheet,style,x,y){
+  const [sx,sy,sw,sh,w,h]=heads[style];
+  ctx.drawImage(sheet,sx,sy,sw,sh,x-w/2,y+2.42-h,w,h);
+}
+
 function drawPerson(a,lk,o){
   o=o||{};
   const s=lk.s,ph=a.phase,mv=a.moving,f=a.face||1;
@@ -526,8 +544,9 @@ function drawPerson(a,lk,o){
   const shirtCol=lk.shirt,shirtD=pal.shirtD,shirtH=pal.shirtH;
   const pantsCol=lk.pants,pantsD=pal.pantsD||skinD,pantsH=pal.pantsH||skinH;
 
-  // --- 1. BACK HAIR ---
-  if(mom){
+  const sheet=img(ART.heads);
+  // Fallback while the illustrated heads load.
+  if(!sheet && mom){
     const pb=mv?Math.sin(ph*2)*.32:breath*.12;
     const pRot=f*(.34+(mv?Math.sin(ph)*.12:breath*.04));
     ctx.save();
@@ -554,7 +573,7 @@ function drawPerson(a,lk,o){
     ppl_shape(()=>ell(-f*.15,hy-.05,2.68,2.55),hair,()=>{
       ell(-f*.15+.5,hy+.5,2.5,2.4);fill(hairD);
     },lw);
-  }else if(girl){
+  }else if(!sheet && girl){
     ppl_shape(()=>ell(0,hy-.1,2.65,2.52),hair,()=>{
       ell(.5,hy+.45,2.5,2.3);fill(hairD);
     },lw);
@@ -724,10 +743,16 @@ function drawPerson(a,lk,o){
       if(mom){
         rr(tx-.1,ty+2.45,tw+.2,th-2.3,.65);fill(pal.apron);
         ctx.fillStyle=pal.apronD;ctx.fillRect(tx+tw*.64,ty+2.45,tw*.42,th);
+        ctx.fillStyle='rgba(200,77,47,.23)';
+        for(let i=0;i<5;i++)ctx.fillRect(tx+i*.87,ty+2.45,.42,th);
+        for(let i=0;i<3;i++)ctx.fillRect(tx,ty+2.56+i*.8,tw,.38);
         ctx.fillStyle=pal.accent;ctx.fillRect(tx,ty+2.36,tw,.32);
         ctx.strokeStyle='rgba(74,52,38,.45)';ctx.lineWidth=lw*.65;
         rr(-.88,ty+3.12,1.76,1.12,.32);fill('#fffdf8');ctx.stroke();
+        heart(0,ty+3.76,.59);fill('#d44f3c');
       }else if(dad){
+        ctx.fillStyle='rgba(255,231,171,.72)';
+        for(let i=0;i<3;i++)ctx.fillRect(tx,ty+1.33+i*.92,tw,.3);
         ctx.beginPath();ctx.arc(0,ty+.05,.82,0,PI);ctx.closePath();fill(pal.collar);ppl_stroke(lw*.8);
         ctx.strokeStyle=shirtD;ctx.lineWidth=lw*.9;ctx.lineCap='round';line(0,ty+.85,0,ty+2.25);
         circ(0,ty+1.35,.16);fill(pal.collar);circ(0,ty+1.95,.16);fill(pal.collar);
@@ -752,63 +777,65 @@ function drawPerson(a,lk,o){
     ctx.fillStyle=skin;ctx.fillRect(-.52,-7.95+bob,.62,.85);
   },lw*.85);
 
-  // --- 6. HEAD ---
-  const hrx=dad?2.42:girl?2.38:2.38,hry=dad?2.3:girl?2.32:2.28;
-  ppl_headBase(0,hy,hrx,hry,skin,skinD,skinH,lw,f,dad);
+  if(!sheet){
+    // --- 6. HEAD ---
+    const hrx=dad?2.42:girl?2.38:2.38,hry=dad?2.3:girl?2.32:2.28;
+    ppl_headBase(0,hy,hrx,hry,skin,skinD,skinH,lw,f,dad);
 
-  // --- 7. FRONT HAIR / BANGS ---
-  if(mom){
-    const bPath=()=>{
-      ctx.beginPath();
-      ctx.moveTo(-2.45,hy-.12);
-      ctx.bezierCurveTo(-2.55,hy-2.45,-.4,hy-2.85,1.2,hy-2.55);
-      ctx.bezierCurveTo(2.45,hy-2.25,2.55,hy-.9,2.42,hy-.15);
-      ctx.quadraticCurveTo(f*.5+1.1,hy-1.22,f*.55,hy-1.35);
-      ctx.quadraticCurveTo(f*.5-1.1,hy-.95,-2.45,hy-.12);
-      ctx.closePath();
-    };
-    ppl_shape(bPath,hair,()=>{
-      ell(.9,hy-1.8,1.8,.85,.25);fill(hairD);
-      ell(-.75,hy-1.95,1.15,.42,-.2);fill(hairH);
-    },lw);
-  }else if(dad){
-    // friendly tousled quiff swooping slightly in facing direction + sideburns
-    const dHair=()=>{
-      ctx.beginPath();
-      ctx.moveTo(-2.38,hy-.12);
-      ctx.bezierCurveTo(-2.62,hy-1.65,-1.85,hy-2.85,-.25,hy-2.88);
-      ctx.bezierCurveTo(.55,hy-3.28,1.75,hy-3.05,2.38,hy-2.05);
-      ctx.bezierCurveTo(2.68,hy-1.55,2.58,hy-.65,2.35,hy-.12);
-      ctx.quadraticCurveTo(2.02,hy-.82,1.78,hy-1.18);
-      ctx.lineTo(1.25,hy-.98);
-      ctx.quadraticCurveTo(.35,hy-1.58,-.85,hy-1.35);
-      ctx.quadraticCurveTo(-1.78,hy-1.15,-2.02,hy-.16);
-      ctx.closePath();
-    };
-    ppl_shape(dHair,hair,()=>{
-      ell(1.15,hy-1.9,1.5,.75,.22);fill(hairD);
-      ell(-.35,hy-2.32,1.15,.4,-.18);fill(hairH);
-    },lw);
-  }else{
-    const gHair=()=>{
-      ctx.beginPath();
-      ctx.moveTo(-2.42,hy-.25);
-      ctx.bezierCurveTo(-2.5,hy-2.35,-1.0,hy-2.72,0,hy-2.7);
-      ctx.bezierCurveTo(1.0,hy-2.72,2.5,hy-2.35,2.42,hy-.25);
-      ctx.quadraticCurveTo(1.65,hy-1.08,.95,hy-1.12);
-      ctx.lineTo(.62,hy-.72);
-      ctx.lineTo(.22,hy-1.15);
-      ctx.quadraticCurveTo(-.9,hy-1.2,-2.42,hy-.25);
-      ctx.closePath();
-    };
-    ppl_shape(gHair,hair,()=>{
-      ell(.9,hy-1.85,1.5,.7,.2);fill(hairD);
-      ell(-.65,hy-2.05,1.1,.38,-.18);fill(hairH);
-    },lw);
-    ctx.lineCap='round';
-    ctx.beginPath();ctx.moveTo(.1,hy-2.62);ctx.quadraticCurveTo(.45,hy-3.22,.85,hy-2.95);
-    ctx.strokeStyle=ppl_INK;ctx.lineWidth=lw*1.65;ctx.stroke();
-    ctx.strokeStyle=hair;ctx.lineWidth=lw*.9;ctx.stroke();
+    // --- 7. FRONT HAIR / BANGS ---
+    if(mom){
+      const bPath=()=>{
+        ctx.beginPath();
+        ctx.moveTo(-2.45,hy-.12);
+        ctx.bezierCurveTo(-2.55,hy-2.45,-.4,hy-2.85,1.2,hy-2.55);
+        ctx.bezierCurveTo(2.45,hy-2.25,2.55,hy-.9,2.42,hy-.15);
+        ctx.quadraticCurveTo(f*.5+1.1,hy-1.22,f*.55,hy-1.35);
+        ctx.quadraticCurveTo(f*.5-1.1,hy-.95,-2.45,hy-.12);
+        ctx.closePath();
+      };
+      ppl_shape(bPath,hair,()=>{
+        ell(.9,hy-1.8,1.8,.85,.25);fill(hairD);
+        ell(-.75,hy-1.95,1.15,.42,-.2);fill(hairH);
+      },lw);
+    }else if(dad){
+      // friendly tousled quiff swooping slightly in facing direction + sideburns
+      const dHair=()=>{
+        ctx.beginPath();
+        ctx.moveTo(-2.38,hy-.12);
+        ctx.bezierCurveTo(-2.62,hy-1.65,-1.85,hy-2.85,-.25,hy-2.88);
+        ctx.bezierCurveTo(.55,hy-3.28,1.75,hy-3.05,2.38,hy-2.05);
+        ctx.bezierCurveTo(2.68,hy-1.55,2.58,hy-.65,2.35,hy-.12);
+        ctx.quadraticCurveTo(2.02,hy-.82,1.78,hy-1.18);
+        ctx.lineTo(1.25,hy-.98);
+        ctx.quadraticCurveTo(.35,hy-1.58,-.85,hy-1.35);
+        ctx.quadraticCurveTo(-1.78,hy-1.15,-2.02,hy-.16);
+        ctx.closePath();
+      };
+      ppl_shape(dHair,hair,()=>{
+        ell(1.15,hy-1.9,1.5,.75,.22);fill(hairD);
+        ell(-.35,hy-2.32,1.15,.4,-.18);fill(hairH);
+      },lw);
+    }else{
+      const gHair=()=>{
+        ctx.beginPath();
+        ctx.moveTo(-2.42,hy-.25);
+        ctx.bezierCurveTo(-2.5,hy-2.35,-1.0,hy-2.72,0,hy-2.7);
+        ctx.bezierCurveTo(1.0,hy-2.72,2.5,hy-2.35,2.42,hy-.25);
+        ctx.quadraticCurveTo(1.65,hy-1.08,.95,hy-1.12);
+        ctx.lineTo(.62,hy-.72);
+        ctx.lineTo(.22,hy-1.15);
+        ctx.quadraticCurveTo(-.9,hy-1.2,-2.42,hy-.25);
+        ctx.closePath();
+      };
+      ppl_shape(gHair,hair,()=>{
+        ell(.9,hy-1.85,1.5,.7,.2);fill(hairD);
+        ell(-.65,hy-2.05,1.1,.38,-.18);fill(hairH);
+      },lw);
+      ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(.1,hy-2.62);ctx.quadraticCurveTo(.45,hy-3.22,.85,hy-2.95);
+      ctx.strokeStyle=ppl_INK;ctx.lineWidth=lw*1.65;ctx.stroke();
+      ctx.strokeStyle=hair;ctx.lineWidth=lw*.9;ctx.stroke();
+    }
   }
 
   // --- 8. FRIZZ (high chaos bouncy frazzled hair wisps) ---
@@ -825,6 +852,7 @@ function drawPerson(a,lk,o){
     }
   }
 
+  if(sheet)paintedHead(sheet,st,0,hy);
   // --- 9. FACE ---
   drawFace(0,hy+.08,f,o.mood,a.seed,skin,{style:st,lw:lw*.95,browCol:hairD});
 
@@ -958,26 +986,30 @@ function drawBaby(b,moodName){
     hx=0;hy=-5.95+breath*.12;
   }
 
-  // big adorable chubby-cheeked toddler head
-  ppl_headBase(hx,hy,2.62,2.42,pal.skin,pal.skinD,pal.skinH,lw,mode==='walk'?f:0,false);
+  const sheet=img(ART.heads);
+  if(sheet)paintedHead(sheet,'baby',hx,hy);
+  if(!sheet){
+    // big adorable chubby-cheeked toddler head
+    ppl_headBase(hx,hy,2.62,2.42,pal.skin,pal.skinD,pal.skinH,lw,mode==='walk'?f:0,false);
 
-  // bouncy baby hair tuft (3 shaded curls)
-  const tuftWob=mode==='walk'?Math.sin(b.phase*2)*.14:Math.sin(now*3.5+b.seed)*.07;
-  ctx.save();
-  ctx.translate(hx,hy-2.26);
-  ctx.rotate(tuftWob);
-  const curls=[
-    {x:-.68,y:-.08,rx:.46,ry:.72,rot:-.48},
-    {x:.68,y:-.06,rx:.44,ry:.66,rot:.5},
-    {x:.02,y:-.32,rx:.54,ry:.84,rot:.1},
-  ];
-  for(const cr of curls){
-    ell(cr.x,cr.y,cr.rx,cr.ry,cr.rot);fill(pal.hair);
-    ell(cr.x+.08,cr.y+.1,cr.rx*.68,cr.ry*.68,cr.rot);fill(pal.hairD);
-    ell(cr.x-.12,cr.y-.16,cr.rx*.4,cr.ry*.38,cr.rot);fill(pal.hairH);
-    ell(cr.x,cr.y,cr.rx,cr.ry,cr.rot);ppl_stroke(lw*.85);
+    // bouncy baby hair tuft (3 shaded curls)
+    const tuftWob=mode==='walk'?Math.sin(b.phase*2)*.14:Math.sin(now*3.5+b.seed)*.07;
+    ctx.save();
+    ctx.translate(hx,hy-2.26);
+    ctx.rotate(tuftWob);
+    const curls=[
+      {x:-.68,y:-.08,rx:.46,ry:.72,rot:-.48},
+      {x:.68,y:-.06,rx:.44,ry:.66,rot:.5},
+      {x:.02,y:-.32,rx:.54,ry:.84,rot:.1},
+    ];
+    for(const cr of curls){
+      ell(cr.x,cr.y,cr.rx,cr.ry,cr.rot);fill(pal.hair);
+      ell(cr.x+.08,cr.y+.1,cr.rx*.68,cr.ry*.68,cr.rot);fill(pal.hairD);
+      ell(cr.x-.12,cr.y-.16,cr.rx*.4,cr.ry*.38,cr.rot);fill(pal.hairH);
+      ell(cr.x,cr.y,cr.rx,cr.ry,cr.rot);ppl_stroke(lw*.85);
+    }
+    ctx.restore();
   }
-  ctx.restore();
 
   // expressive baby face
   drawFace(hx,hy+.16,mode==='walk'?f:0,moodName,b.seed,pal.skin,{style:'baby',lw:lw*.9,browCol:pal.hairD});
@@ -988,14 +1020,21 @@ function drawBaby(b,moodName){
 // Frame the same figures at shoulder height for the picker, facing the washer.
 function paintPortrait(name, face){
   const canvas = $('#'+name+'Portrait'), gameContext = ctx;
-  const look = LOOK[name], scale = canvas.width / (8.5 * look.s);
+  const look = LOOK[name], scale = canvas.width / (9.5 * look.s);
   try{
     ctx = canvas.getContext('2d');
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
     ctx.setTransform(scale, 0, 0, scale, canvas.width/2, 0);
-    drawPerson({x:0, y:13.6*look.s, face, phase:0, seed:1}, look, {mood:'happy'});
+    drawPerson({x:0, y:15.45*look.s, face, phase:0, seed:1}, look, {mood:'happy'});
   }finally{
     ctx = gameContext;
   }
 }
-paintPortrait('mama', 1);
-paintPortrait('papa', -1);
+function paintPicker(){
+  paintPortrait('mama', 1);
+  paintPortrait('papa', -1);
+}
+paintPicker();
+const pickerSheet=IMG[ART.heads];
+if(!pickerSheet.complete)pickerSheet.onload=paintPicker;

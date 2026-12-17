@@ -450,7 +450,7 @@ function updMachine(dt){
       if(prev>beat&&M.left<=beat){
         const side=i%2?1:-1;
         for(let j=0;j<3;j++){
-          fx('bubble',s.x+side*4.25,s.y-10.55,{
+          fx('bubble',s.x+side*4.25,s.y-11.65,{
             delay:j*.085,vx:side*[2.1,3.8,1.2][j],vy:-8+j,life:1.55-j*.14,size:[1.12,.52,.33][j]
           });
         }
@@ -526,8 +526,13 @@ function line(x1,y1,x2,y2){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);c
 function fill(c){ctx.fillStyle=c;ctx.fill();}
 function stroke(c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();}
 // lazy image loader for art files: returns the Image once it has loaded, else null
+const ART={
+  room:'assets/room.webp',wide:'assets/wide.webp',props:'assets/props.webp',
+  heads:'assets/heads.webp',details:'assets/details.webp'
+};
 const IMG={};
 function img(src){let i=IMG[src];if(!i){i=IMG[src]=new Image();i.src=src;}return i.complete&&i.naturalWidth?i:null;}
+for(const file of Object.values(ART))img(file);
 const FONT='"Baloo 2",ui-rounded,"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",Roboto,system-ui,sans-serif';
 function txtW(s,size){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.font='800 '+(size*KS)+'px '+FONT;const w=ctx.measureText(s).width/KS;ctx.restore();return w;}
 function txt(s,x,y,size,color,o){
