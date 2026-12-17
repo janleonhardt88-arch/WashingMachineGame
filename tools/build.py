@@ -1,8 +1,10 @@
 # Builds one self-contained page (scripts inlined, no document skeleton) for publishing.
 # Usage: python tools/build.py <output.html>
-import io, os, re, sys
+import base64, io, os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 s = io.open(os.path.join(root, 'index.html'), encoding='utf-8').read()
+with open(os.path.join(root, 'assets/washer.svg'), 'rb') as art:
+    s = s.replace('assets/washer.svg', 'data:image/svg+xml;base64,' + base64.b64encode(art.read()).decode())
 def inline(m):
     return '<script>\n' + io.open(os.path.join(root, m.group(1)), encoding='utf-8').read() + '\n</script>'
 s = re.sub(r'<script src="([^"]+)"></script>', inline, s)

@@ -515,7 +515,8 @@ function nextHint(){
 }
 
 // ---------- canvas helpers ----------
-const cv=$('#cv'),ctx=cv.getContext('2d');
+const cv=$('#cv');
+let ctx=cv.getContext('2d');
 let KS=8; // device px per u
 function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function circ(x,y,r){ctx.beginPath();ctx.arc(x,y,r,0,TAU);}

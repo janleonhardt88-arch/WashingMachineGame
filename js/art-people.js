@@ -984,3 +984,18 @@ function drawBaby(b,moodName){
 
   ctx.restore();
 }
+
+// Frame the same figures at shoulder height for the picker, facing the washer.
+function paintPortrait(name, face){
+  const canvas = $('#'+name+'Portrait'), gameContext = ctx;
+  const look = LOOK[name], scale = canvas.width / (8.5 * look.s);
+  try{
+    ctx = canvas.getContext('2d');
+    ctx.setTransform(scale, 0, 0, scale, canvas.width/2, 0);
+    drawPerson({x:0, y:13.6*look.s, face, phase:0, seed:1}, look, {mood:'happy'});
+  }finally{
+    ctx = gameContext;
+  }
+}
+paintPortrait('mama', 1);
+paintPortrait('papa', -1);
