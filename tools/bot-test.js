@@ -5,7 +5,7 @@ const path=require('path'),root=path.join(__dirname,'..');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
 const inline=html.match(/<script>([\s\S]*?)<\/script>/);
 const code=inline?inline[1]:[...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m=>fs.readFileSync(path.join(root,m[1]),'utf8').replace("'use strict';",'')).join(';');
-const noop=new Proxy(function(){},{get:(t,k)=>k==='measureText'?()=>({width:40}):(k==='createLinearGradient'?()=>({addColorStop(){}}):noop),set:()=>true,apply:()=>undefined});
+const noop=new Proxy(function(){},{get:(t,k)=>k==='measureText'?()=>({width:40}):(['createLinearGradient','createRadialGradient'].includes(k)?()=>({addColorStop(){}}):noop),set:()=>true,apply:()=>undefined});
 class El{constructor(){this.style={setProperty(){}};this.classList={add(){},remove(){},toggle(){},contains(){return false}};this.dataset={};this.textContent='';this.clientWidth=390;this.clientHeight=800;this.h={}}
  addEventListener(t,f){this.h[t]=f} getContext(){return noop} getBoundingClientRect(){return{left:0,top:0,width:390,height:650}} }
 function run(port,day,skill){

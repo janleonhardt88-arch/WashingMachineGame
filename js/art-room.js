@@ -413,7 +413,7 @@ function room_paintStatic(c) {
 
   // delicate warm wallpaper diamond + dot motif (batched into 2 fast paths)
   c.save();
-  c.fillStyle = 'rgba(235,175,112,.38)';
+  c.fillStyle = 'rgba(235,175,112,.19)';
   c.beginPath();
   for (let y = 3.2, r = 0; y < wallY - 6.5; y += 5.4, r++) {
     for (let x = (r % 2 ? 4.4 : 1.4); x < W; x += 6.0) {
@@ -425,7 +425,7 @@ function room_paintStatic(c) {
     }
   }
   c.fill();
-  c.fillStyle = 'rgba(255,250,240,.55)';
+  c.fillStyle = 'rgba(255,250,240,.33)';
   c.beginPath();
   for (let y = 3.2, r = 0; y < wallY - 6.5; y += 5.4, r++) {
     for (let x = (r % 2 ? 4.4 : 1.4); x < W; x += 6.0) {
@@ -478,12 +478,12 @@ function room_paintStatic(c) {
       c.fillRect(x, y, plankW, plankH);
     }
     // top light bevel per plank row
-    c.fillStyle = 'rgba(255,248,230,.17)';
+    c.fillStyle = 'rgba(255,248,230,.09)';
     c.fillRect(0, y + 0.12, W, 0.24);
   }
 
   // batched organic wood grain streaks & knots
-  c.strokeStyle = 'rgba(155,95,42,.15)';
+  c.strokeStyle = 'rgba(155,95,42,.08)';
   c.lineWidth = 0.16;
   c.beginPath();
   for (let y = wallY, r = 0; y < H; y += plankH, r++) {
@@ -503,7 +503,7 @@ function room_paintStatic(c) {
   c.stroke();
 
   // batched plank seams
-  c.strokeStyle = 'rgba(135,82,36,.36)';
+  c.strokeStyle = 'rgba(135,82,36,.17)';
   c.lineWidth = 0.18;
   c.beginPath();
   for (let y = wallY, r = 0; y < H; y += plankH, r++) {
@@ -532,6 +532,8 @@ function room_paintStatic(c) {
   c.fillRect(0, wallY + 0.22, W, 0.24);
 
   // --- WALL DECOR (non-tappable) ---
+  c.save();
+  c.globalAlpha = .84;
   room_paintWallDecor(c);
 
   // --- EMILIA'S BRAIDED RUG & TOYS ---
@@ -774,6 +776,7 @@ function room_paintStatic(c) {
   c.stroke();
 
   c.restore();
+  c.restore(); // decor
 }
 
 function room_ensureStatic() {
@@ -809,6 +812,20 @@ function drawRoom() {
     ctx.drawImage(room_cache.cv, 0, 0, W, H);
   } else {
     room_paintStatic(ctx);
+  }
+
+  // Night settles on the background only, before actors and stations.
+  const dusk = clamp((f - .5) / .45, 0, 1);
+  if (dusk > 0) {
+    const shade = ctx.createLinearGradient(0, 0, 0, H);
+    shade.addColorStop(0, '#665093');
+    shade.addColorStop(wallY / H, '#534f94');
+    shade.addColorStop(1, '#254888');
+    ctx.save();
+    ctx.globalAlpha = .36 * dusk;
+    ctx.fillStyle = shade;
+    ctx.fillRect(-3, -3, W + 6, H + 6);
+    ctx.restore();
   }
 
   // --- WINDOW: the sky is the clock ---
@@ -970,6 +987,18 @@ function drawRoom() {
   const glow = clamp((f - 0.38) / 0.36, 0, 1);
 
   if (glow > 0.02) {
+    ctx.save();
+    ctx.translate(lampX, wallY + 13);
+    ctx.scale(1, .52);
+    const pool = ctx.createRadialGradient(0, 0, 0, 0, 0, 24);
+    pool.addColorStop(0, 'rgba(255,230,144,.68)');
+    pool.addColorStop(.58, 'rgba(255,197,99,.38)');
+    pool.addColorStop(1, 'rgba(255,189,84,0)');
+    ctx.globalAlpha = glow;
+    ctx.fillStyle = pool;
+    ctx.fillRect(-24, -24, 48, 48);
+    ctx.restore();
+
     // warm golden light cone brightening as evening arrives
     const lg = ctx.createLinearGradient(lampX, lampY, lampX, wallY + 18);
     lg.addColorStop(0, 'rgba(255,234,142,' + (0.42 * glow).toFixed(3) + ')');

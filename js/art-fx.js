@@ -6,9 +6,6 @@
 const fx_INK = '#4a3426';
 const fx_CREAM = '#fffaf0';
 const fx_bubState = {};
-let fx_lastBanner = null;
-let fx_bannerT0 = 0;
-
 function fx_easeOutBack(t){
   const c1 = 1.70158, c3 = c1 + 1, u = clamp(t, 0, 1) - 1;
   return 1 + c3 * u * u * u + c1 * u * u;
@@ -512,113 +509,52 @@ function drawHint(){
   ctx.restore();
 }
 
-// Screen-space overlay drawn last: wave/goal banner and the coffee boost bar
-function drawOverlay(){
-  if(G.banner){
-    const b = G.banner;
-    const isGoal = b.c === '#86efac';
-    if(b !== fx_lastBanner || now < fx_bannerT0){
-      fx_lastBanner = b;
-      const totalGuess = isGoal ? 2.0 : 2.2;
-      fx_bannerT0 = now - Math.max(0, totalGuess - b.t);
-    }
-    const el = Math.max(0, now - fx_bannerT0);
-    const enterK = clamp(el / 0.26, 0, 1);
-    const exitK = b.t < 0.24 ? clamp(b.t / 0.24, 0, 1) : 1;
-    const sc = (enterK < 1 ? fx_easeOutBack(enterK) : 1 + Math.sin(now * 12) * 0.024) * (0.88 + 0.12 * exitK);
-    const bandSy = Math.min(1, 0.2 + enterK * 0.8) * (0.4 + 0.6 * exitK);
-
-    let size = Math.min(6.4, (L.W - 10) / Math.max(8, b.text.length * 0.58));
-    let tw = txtW(b.text, size);
-    const maxTw = L.W - 12;
-    if(tw > maxTw){
-      size = size * maxTw / Math.max(1, tw);
-      tw = txtW(b.text, size);
-    }
-    const bandH = size * 2.15;
-    const cy = L.H * 0.29;
-    const bandY = cy - bandH / 2;
-
+// The cloth folds toward its left peg. Keep the warning visible for the full wave.
+function peggedNotice(label, age, left, warning){
+  const fold = warning ? clamp((age - 1.05) / .32, 0, 1) : 0;
+  const open = 1 - fold * fold * (3 - 2 * fold);
+  const width = Math.min(32, txtW(label, 2.65) + 7);
+  const half = lerp(2.4, width / 2, open);
+  const flutter = Math.sin(age * 14) * (.12 + .45 * Math.exp(-age * 2));
+  ctx.save();
+  ctx.translate(lerp(L.W - (L.W < 80 ? 5 : 17), L.W / 2, open),
+    1.15 - 8 * (1 - fx_easeOutBack(age / .25)) - 8 * (1 - Math.min(1, left / .2)));
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-half, 0);
+  ctx.lineTo(half, 0);
+  ctx.lineTo(half + flutter, 4.9);
+  ctx.quadraticCurveTo(0, 5.55 + flutter, -half + flutter, 4.8);
+  ctx.closePath();
+  fill(warning ? '#ffdb60' : '#9aebbd');
+  stroke(fx_INK, .34);
+  ctx.strokeStyle = warning ? '#dc722a' : '#209780';
+  ctx.lineWidth = .2;
+  line(-half + .32, 4.45, half - .32, 4.55);
+  for(const side of [-1, 1]){
     ctx.save();
-    ctx.globalAlpha = Math.min(1, 0.35 + el * 6) * exitK;
-
-    // Full-width angled cartoon ribbon banner (never clips on sides)
-    ctx.translate(L.W / 2, cy);
-    ctx.rotate(isGoal ? -0.016 : -0.022);
-    ctx.scale(1, bandSy);
-    ctx.translate(-L.W / 2, -cy);
-
-    // Solid bottom lip shadow
-    ctx.fillStyle = 'rgba(43,45,66,0.48)';
-    ctx.fillRect(-10, bandY + 0.9, L.W + 20, bandH);
-
-    // Main ribbon fill
-    const bgGrad = ctx.createLinearGradient(0, bandY, 0, bandY + bandH);
-    if(isGoal){
-      bgGrad.addColorStop(0, 'rgba(31,111,102,0.95)');
-      bgGrad.addColorStop(0.55, 'rgba(43,45,66,0.95)');
-      bgGrad.addColorStop(1, 'rgba(30,32,51,0.95)');
-    }else{
-      bgGrad.addColorStop(0, 'rgba(72,34,54,0.95)');
-      bgGrad.addColorStop(0.5, 'rgba(43,45,66,0.95)');
-      bgGrad.addColorStop(1, 'rgba(28,30,48,0.95)');
-    }
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(-10, bandY, L.W + 20, bandH);
-
-    // Scrolling subtle diagonal energy stripes inside ribbon
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(-10, bandY, L.W + 20, bandH);
-    ctx.clip();
-    ctx.fillStyle = isGoal ? 'rgba(134,239,172,0.11)' : 'rgba(253,224,71,0.09)';
-    const step = 7.5;
-    const off = (now * (isGoal ? 10 : 22)) % step;
-    for(let sx = -16 + off; sx < L.W + 16; sx += step){
-      ctx.beginPath();
-      ctx.moveTo(sx, bandY);
-      ctx.lineTo(sx + 2.8, bandY);
-      ctx.lineTo(sx - 1.2, bandY + bandH);
-      ctx.lineTo(sx - 4.0, bandY + bandH);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
-
-    // Top & bottom chunky colored trim rails + warm brown borders
-    const railCol = isGoal ? '#22c55e' : '#ef4444';
-    const railHi = isGoal ? '#fde047' : '#f97316';
-    ctx.fillStyle = railCol;
-    ctx.fillRect(-10, bandY, L.W + 20, 0.85);
-    ctx.fillRect(-10, bandY + bandH - 0.85, L.W + 20, 0.85);
-    ctx.fillStyle = railHi;
-    ctx.fillRect(-10, bandY + 0.85, L.W + 20, 0.3);
-    ctx.fillRect(-10, bandY + bandH - 1.15, L.W + 20, 0.3);
-
-    ctx.fillStyle = fx_INK;
-    ctx.fillRect(-10, bandY - 0.36, L.W + 20, 0.4);
-    ctx.fillRect(-10, bandY + bandH - 0.04, L.W + 20, 0.44);
-
-    // Flanking animated stars
-    const sideDist = Math.min(L.W * 0.435, tw / 2 + size * 0.68);
-    for(const sd of [-1, 1]){
-      const sx = L.W / 2 + sd * sideDist;
-      const sy = cy - 0.15;
-      const sr = size * (0.28 + Math.sin(now * 10 + sd) * 0.04) * Math.min(1.15, sc);
-      star(sx, sy, sr, now * (isGoal ? 2.5 : 4.5) * sd);
-      fill(isGoal ? '#fde047' : '#f97316');
-      stroke(fx_INK, 0.3);
-      circ(sx, sy, sr * 0.24);
-      fill(fx_CREAM);
-    }
-
-    // Punchy layered headline text
-    const rot = Math.sin(now * 9) * 0.014;
-    txt(b.text, L.W / 2, cy + 0.52, size, fx_INK, {stroke: fx_INK, sc, rot});
-    txt(b.text, L.W / 2, cy, size, b.c || '#fde047', {stroke: fx_INK, sc, rot});
-
+    ctx.translate(side * (half - 1.15), 0);
+    ctx.rotate(side * .18);
+    rr(-.42, -1.45, .84, 2.3, .2); fill('#e7a25b'); stroke(fx_INK, .23);
+    circ(0, -.12, .17); fill(fx_INK);
     ctx.restore();
   }
+  ctx.translate(flutter * .6, 2.45);
+  if(warning){
+    circ((2.8 - width / 2) * open, 0, 1.68); fill('#b43e24');
+    txt('!', (2.8 - width / 2) * open, 0, 2.8, fx_CREAM);
+  }
+  if(open > 0){
+    ctx.scale(open, 1);
+    txt(label, warning ? 1.85 : 0, 0, Math.min(2.65, 2.65 * (width - 6) / txtW(label, 2.65)), fx_INK);
+  }
+  ctx.restore();
+}
+
+function drawOverlay(){
+  if(G.waveT > 0) peggedNotice('Chaos-Welle!', WAVE - G.waveT, G.waveT, true);
+  if(G.banner && G.waveT <= WAVE - 1.4) peggedNotice(G.banner.text, 2 - G.banner.t, G.banner.t, false);
 
   // Coffee Turbo Boost Bar
   if(G.boost > 0 && !G.idle){

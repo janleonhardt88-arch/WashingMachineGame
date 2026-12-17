@@ -8,7 +8,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hyp=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 
 // ---------- tuning ----------
-const WASH=10,DRY=8,MUSTY=20,DAYLEN=120;
+const WAVE=12,WASH=10,DRY=8,MUSTY=20,DAYLEN=120;
 const GOALS=[2,2,3,3,4,4,4,5];
 const DAYN=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
 const INTRO=[
@@ -401,7 +401,7 @@ function updEvents(dt){
   }
   if(G.waveT>0)G.waveT-=dt;
   if(G.waveI<c.waves.length&&G.t>=c.waves[G.waveI]*DAYLEN){
-    G.waveI++;G.waveT=12;G.banner={text:'CHAOS-WELLE!',t:2.2,c:'#fde047'};shake(1.2);sfx('wave');buzz(150);
+    G.waveI++;G.waveT=WAVE;shake(1.2);sfx('wave');buzz(150);
     if(!K.req&&!K.helping){K.offer=null;K.next=0;}
     if(!B.req&&B.state==='idle')B.next=.7;
   }
@@ -442,7 +442,7 @@ function updFx(dt){
   if(G.shake>0)G.shake=Math.max(0,G.shake-dt*2.5);
   if(G.pileB>0)G.pileB=Math.max(0,G.pileB-dt*3);
   if(G.wardOpen>0)G.wardOpen=Math.max(0,G.wardOpen-dt*.9);
-  if(G.banner){G.banner.t-=dt;if(G.banner.t<=0)G.banner=null;}
+  if(G.banner&&G.waveT<=WAVE-1.4){G.banner.t-=dt;if(G.banner.t<=0)G.banner=null;}
   if(P.joy>0)P.joy-=dt;
 }
 function update(dt){
@@ -516,9 +516,6 @@ function draw(){
   for(const a of[P,K]){const t=a.task;if(t&&!a.moving&&t.steps[t.i].dur>0){const s=a===P?(LOOK[cfg.avatar]||LOOK.mama).s:LOOK.emilia.s,x=a.x,y=a.y-13.5*s;
     circ(x,y,1.7);fill('rgba(0,0,0,.45)');ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,1.7,-PI/2,-PI/2+TAU*clamp(t.p/t.steps[t.i].dur,0,1));ctx.closePath();fill('#4ade80');}}
   drawFlyers();
-  // evening tint
-  const f=G.idle?0:G.t/DAYLEN;
-  if(f>.55){ctx.fillStyle='rgba(50,40,120,'+(.24*Math.min(1,(f-.55)/.4))+')';ctx.fillRect(-2,-2,L.W+4,L.H+4);}
   drawParts();drawBubbles();drawHint();
   ctx.restore();
   drawOverlay();
