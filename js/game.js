@@ -240,7 +240,7 @@ function loadDone(a){
   const pts=100*G.combo;G.score+=pts;addChaos(-4);G.wardOpen=1;P.joy=1.2;
   const s=L.st.wardrobe;burst('conf',s.x,s.y-14,22);sfx('win');buzz(40);
   say('wardrobe','+'+pts+(G.combo>1?'  ×'+G.combo:''),'#fde047');
-  if(G.loads===G.cfg.goal&&!G.goalDone){G.goalDone=true;G.banner={text:'Ziel geschafft!',t:2,c:'#86efac'};}
+  if(G.loads===G.cfg.goal&&!G.goalDone){G.goalDone=true;G.banner={text:'Ziel geschafft!',t:2};}
 }
 const STEP={
   take:a=>({at:'hamper',dur:.8,ok:()=>!a.carry&&G.pile>0&&!G.socks.length,done(){G.pile--;G.pileB=1;a.carry={k:'dirty',c:pick(COLORS)};sfx('pick');}}),
@@ -480,7 +480,8 @@ function updFx(dt){
   now+=dt;
   for(const p of G.parts){
     if(p.delay>0){p.delay-=dt;continue;}
-    p.age+=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;}
+    p.age+=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;
+  }
   G.parts=G.parts.filter(p=>p.age<p.life);
   for(const f of G.flyers){f.t+=dt;if(f.t>=f.dur&&!f.fin){f.fin=true;f.done&&f.done();}}
   G.flyers=G.flyers.filter(f=>!f.fin);

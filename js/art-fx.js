@@ -546,8 +546,11 @@ function peggedNotice(label, age, left, warning){
   const width = Math.min(32, txtW(label, 2.65) + 7);
   const half = lerp(2.4, width / 2, open);
   const flutter = Math.sin(age * 14) * (.12 + .45 * Math.exp(-age * 2));
+  // Park between lamp and shelf in portrait, clear of the wall clock in landscape.
+  const tall = L.W < 80;
+  const center = !warning && tall && G.waveT > 0 ? 23 : L.W / 2;
   ctx.save();
-  ctx.translate(lerp(L.W - (L.W < 80 ? 5 : 17), L.W / 2, open),
+  ctx.translate(lerp(tall ? 43 : 74, center, open),
     1.15 - 8 * (1 - fx_easeOutBack(age / .25)) - 8 * (1 - Math.min(1, left / .2)));
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
