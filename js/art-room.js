@@ -40,7 +40,22 @@ function room_hash(a, b) {
   return s - Math.floor(s);
 }
 
-function shirt(cx, top, s, color, rot) {
+// Recolour each print once so the shirt keeps the load's colour on the rack.
+const prints = {};
+function shirtPrint(color) {
+  if (prints[color]) return prints[color];
+  const art = img(ART.laundry), i = COLORS.indexOf(color);
+  if (!art || i < 0 || !document.createElement) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 144;
+  const pen = canvas.getContext('2d');
+  if (!pen || !('filter' in pen)) return null;
+  const hue = [0,165,102,0,275,-26,166,-60][i];
+  pen.filter = 'hue-rotate('+hue+'deg)';
+  pen.drawImage(art, i%2 ? 623 : 4, 638, 615, 586, 0, 0, 144, 144);
+  return prints[color] = canvas;
+}
+function shirt(cx, top, s, color, rot, damp=0) {
   ctx.save();
   ctx.translate(cx, top);
   ctx.rotate(rot || 0);
@@ -48,6 +63,18 @@ function shirt(cx, top, s, color, rot) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  const print = shirtPrint(color);
+  if (print) {
+    ctx.drawImage(print, -5.3, 0, 10.6, 10.4);
+    if (damp > 0) {
+      ctx.globalAlpha = .17*damp;
+      ctx.fillStyle = '#16435d';
+      rr(-2.85, 6, 5.7, 4, .45);ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+  if (damp) color = room_shade(color, -Math.round(32*damp));
   const bodyPath = () => {
     ctx.beginPath();
     ctx.moveTo(-2.0, 0.1);
@@ -1158,7 +1185,13 @@ function drawHamper(s) {
     [ 0.0, 3.6, 2.35, 1.32,  0.05],
     [ 0.2, 4.4, 2.15, 1.25, -0.12],
   ];
-  for (let i = 0; i < n; i++) {
+  const laundry = img(ART.laundry);
+  if (laundry && n) {
+    const h = 3.65 + n*.54 + b*.8;
+    const w = Math.min(12.1, 8.3 + n*1.1);
+    ctx.drawImage(laundry,615,85,630,526,x-w/2,y-7.45-h,w,h);
+  }
+  for (let i = 0; !laundry && i < n; i++) {
     const sl = slots[i];
     const px = x + sl[0];
     const py = y - (props ? 8.95 : 10.25) - sl[1] - (i === n - 1 ? b * 1.35 : i >= n - 2 ? b * 0.65 : 0);
@@ -1226,8 +1259,8 @@ function drawHamper(s) {
     ctx.restore();
   } else room_basketBody(x,y,warnFlash);
 
-  // cute sleeve & sock peeking over the rim when pile grows!
-  if (n >= 3) {
+  // Fabric peeking over the rim as the pile grows.
+  if (!laundry && n >= 3) {
     ctx.save();
     ctx.translate(x - 3.9, y - 9.45);
     ctx.rotate(0.28);
@@ -1236,7 +1269,7 @@ function drawHamper(s) {
     stroke(room_INK, 0.24);
     ctx.restore();
   }
-  if (n >= 5) {
+  if (!laundry && n >= 5) {
     ctx.save();
     ctx.translate(x + 2.4, y - 9.35);
     ctx.rotate(-0.32);
@@ -1251,7 +1284,7 @@ function drawHamper(s) {
 
   // --- STINK LINES (>= 7) ---
   if (G.pile >= 7) {
-    const topY = y - 11.4 - slots[n - 1][1] - 1.1;
+    const topY = laundry ? y - 10.5 - n*.54 : y - 12.5 - slots[n - 1][1];
     ctx.strokeStyle = 'rgba(116,184,22,.88)';
     ctx.lineWidth = 0.38;
     for (let i = -1; i <= 1; i++) {
@@ -1492,43 +1525,48 @@ function drawRack(s) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // Oiled wooden rails with rounded teal joints.
-  const tube = (x1, y1, x2, y2, w) => {
-    ctx.strokeStyle = room_INK; ctx.lineWidth = w + 0.42; line(x1, y1, x2, y2);
-    ctx.strokeStyle = '#bd713c'; ctx.lineWidth = w + .08; line(x1, y1, x2, y2);
-    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = w * 0.35; line(x1 - 0.08, y1 - 0.08, x2 - 0.08, y2 - 0.08);
-  };
+  const laundry = img(ART.laundry);
+  if (laundry) {
+    ctx.drawImage(laundry,10,60,604,530,x-9.55,y-17.35,19.1,17.8);
+  } else {
+    // Oiled wooden rails with rounded teal joints.
+    const tube = (x1, y1, x2, y2, w) => {
+      ctx.strokeStyle = room_INK; ctx.lineWidth = w + 0.42; line(x1, y1, x2, y2);
+      ctx.strokeStyle = '#bd713c'; ctx.lineWidth = w + .08; line(x1, y1, x2, y2);
+      ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = w * 0.35; line(x1 - 0.08, y1 - 0.08, x2 - 0.08, y2 - 0.08);
+    };
 
-  // A-frame back legs
-  tube(x - 4.6, y - 0.3, x - 6.6, y - 16.0, 0.52);
-  tube(x + 4.6, y - 0.3, x + 6.6, y - 16.0, 0.52);
+    // A-frame back legs
+    tube(x - 4.6, y - 0.3, x - 6.6, y - 16.0, 0.52);
+    tube(x + 4.6, y - 0.3, x + 6.6, y - 16.0, 0.52);
 
-  // lower stabilizer bar (clean negative space above for drying indicators)
-  tube(x - 7.3, y - 5.6, x + 7.3, y - 5.6, 0.42);
+    // lower stabilizer bar (clean negative space above for drying indicators)
+    tube(x - 7.3, y - 5.6, x + 7.3, y - 5.6, 0.42);
 
-  // A-frame front legs
-  tube(x - 8.5, y - 0.3, x - 6.6, y - 16.0, 0.56);
-  tube(x + 8.5, y - 0.3, x + 6.6, y - 16.0, 0.56);
+    // A-frame front legs
+    tube(x - 8.5, y - 0.3, x - 6.6, y - 16.0, 0.56);
+    tube(x + 8.5, y - 0.3, x + 6.6, y - 16.0, 0.56);
 
-  // teal rubber anti-slip foot caps
-  for (const fx of [x - 8.5, x - 4.6, x + 4.6, x + 8.5]) {
-    rr(fx - 0.55, y - 0.7, 1.1, 0.85, 0.35);
-    fill('#2fb5a5');
-    stroke(room_INK, 0.22);
+    // teal rubber anti-slip foot caps
+    for (const fx of [x - 8.5, x - 4.6, x + 4.6, x + 8.5]) {
+      rr(fx - 0.55, y - 0.7, 1.1, 0.85, 0.35);
+      fill('#2fb5a5');
+      stroke(room_INK, 0.22);
+    }
+
+    // top clothesline bar
+    tube(x - 8.8, y - 16.0, x + 8.8, y - 16.0, 0.52);
+
+    // chunky teal plastic corner joints & end caps
+    for (const jx of [x - 6.6, x + 6.6]) {
+      circ(jx, y - 16.0, 0.72); fill('#2fb5a5'); stroke(room_INK, 0.24);
+      circ(jx - 0.18, y - 16.2, 0.2); fill('rgba(255,255,255,.55)');
+    }
+    for (const ex of [x - 8.8, x + 8.8]) {
+      circ(ex, y - 16.0, 0.46); fill('#f97316'); stroke(room_INK, 0.22);
+    }
+
   }
-
-  // top clothesline bar
-  tube(x - 8.8, y - 16.0, x + 8.8, y - 16.0, 0.52);
-
-  // chunky teal plastic corner joints & end caps
-  for (const jx of [x - 6.6, x + 6.6]) {
-    circ(jx, y - 16.0, 0.72); fill('#2fb5a5'); stroke(room_INK, 0.24);
-    circ(jx - 0.18, y - 16.2, 0.2); fill('rgba(255,255,255,.55)');
-  }
-  for (const ex of [x - 8.8, x + 8.8]) {
-    circ(ex, y - 16.0, 0.46); fill('#f97316'); stroke(room_INK, 0.22);
-  }
-
   // --- 3 HANGING SLOTS ---
   G.rack.forEach((it, i) => {
     const cx = x + (i - 1) * 5.6;
@@ -1537,9 +1575,7 @@ function drawRack(s) {
     if (it) {
       const sway = Math.sin(now * 2.2 + i * 1.7) * 0.075 + (it.sw > 0 ? Math.sin(now * 18) * 0.36 * it.sw : 0);
       const topY = y - 15.8 + (it.dry ? -Math.abs(Math.sin(now * 5 + i)) * 0.35 : 0);
-      // darken wet shirt naturally by shifting color slightly toward deeper cool tone
-      const shirtCol = it.dry ? it.c : room_shade(it.c, -Math.round(32 * (it.left / DRY)));
-      shirt(cx, topY, 5.2, shirtCol, sway);
+      shirt(cx, topY, 5.2, it.c, sway, it.dry ? 0 : it.left/DRY);
 
       if (!it.dry) {
         // glistening wet sheen + darkened damp hem + tiny droplet beading at bottom hem

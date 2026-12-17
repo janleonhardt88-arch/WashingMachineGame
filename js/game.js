@@ -528,7 +528,7 @@ function stroke(c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();}
 // lazy image loader for art files: returns the Image once it has loaded, else null
 const ART={
   room:'assets/room.webp',wide:'assets/wide.webp',props:'assets/props.webp',
-  heads:'assets/heads.webp',details:'assets/details.webp'
+  heads:'assets/heads.webp',details:'assets/details.webp',laundry:'assets/laundry.webp'
 };
 const IMG={};
 function img(src){let i=IMG[src];if(!i){i=IMG[src]=new Image();i.src=src;}return i.complete&&i.naturalWidth?i:null;}
