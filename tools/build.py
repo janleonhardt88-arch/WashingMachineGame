@@ -3,8 +3,11 @@
 import base64, io, os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 s = io.open(os.path.join(root, 'index.html'), encoding='utf-8').read()
-with open(os.path.join(root, 'assets/washer.svg'), 'rb') as art:
-    s = s.replace('assets/washer.svg', 'data:image/svg+xml;base64,' + base64.b64encode(art.read()).decode())
+for name, mime in [('assets/washer.svg', 'image/svg+xml'), ('assets/baloo-2-latin.woff2', 'font/woff2')]:
+    with open(os.path.join(root, name), 'rb') as asset:
+        s = s.replace(name, 'data:' + mime + ';base64,' + base64.b64encode(asset.read()).decode())
+with open(os.path.join(root, 'assets/baloo-2-OFL.txt'), encoding='utf-8') as license_file:
+    s = s.replace('<style>', '<!--\n' + license_file.read() + '\n-->\n<style>')
 def inline(m):
     return '<script>\n' + io.open(os.path.join(root, m.group(1)), encoding='utf-8').read() + '\n</script>'
 s = re.sub(r'<script src="([^"]+)"></script>', inline, s)
