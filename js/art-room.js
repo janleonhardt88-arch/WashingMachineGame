@@ -1430,7 +1430,7 @@ function drawMachine(s) {
   circ(cx - 2.35, cy + 1.45, 0.32); fill('rgba(255,255,255,.45)');
 
   if (props && M.state !== 'empty') {
-    const label = M.state==='done' ? 'Fertig!' : M.state==='musty' ? 'M?ffelt!' :
+    const label = M.state==='done' ? 'Fertig!' : M.state==='musty' ? 'Müffelt!' :
       M.paused ? 'Pause' : '0:' + String(Math.ceil(M.left)).padStart(2,'0');
     rr(x-3.75,y-3.45,7.5,2.7,1.3);
     fill(M.state==='done'?'#16614b':M.paused||M.state==='musty'?'#9b3429':'#183f46');
@@ -1652,7 +1652,7 @@ function drawWardrobe(s) {
     if (props) {
       ctx.translate(x,y-18.75);
       ctx.scale(1,15.45/20.3);
-      ctx.translate(-x,22);
+      ctx.translate(-x,22-y);
     }
     // cozy warm interior + shelves
     rr(x - 5.15, y - 22.0, 10.3, 20.3, 0.5);

@@ -670,7 +670,13 @@ function setPaused(p){
   if(!G||G.idle||G.over)return;
   G.paused=p;$('#paused').classList.toggle('on',p);
 }
-function markAvatar(){$('#ppMama').classList.toggle('sel',cfg.avatar==='mama');$('#ppPapa').classList.toggle('sel',cfg.avatar==='papa');}
+function markAvatar(){
+  for(const id of ['#ppMama','#ppPapa']){
+    const b=$(id),selected=b.dataset.p===cfg.avatar;
+    b.classList.toggle('sel',selected);
+    b.ariaPressed=String(selected);
+  }
+}
 function refreshStart(){
   $('#go').textContent=cfg.day>1?'Weiter: '+DAYN[(cfg.day-1)%7]:'Los geht\'s';
   $('#reset').style.display=cfg.day>1?'':'none';
@@ -690,7 +696,7 @@ function showSound(){
   $('#mute').ariaLabel=cfg.muted?'Ton einschalten':'Ton ausschalten';
 }
 for(const [id,name] of Object.entries({
-  clockIcon:'clock',loadIcon:'shirt',scoreIcon:'star',pause:'pause',pauseBadge:'pause',
+  clockIcon:'clock',loadIcon:'shirt',scoreIcon:'star',pause:'pause',
   resultLoad:'shirt',resultHelp:'calm',resultMiss:'cry',resultScore:'star'
 }))setIcon('#'+id,name);
 $('#mute').addEventListener('click',()=>{cfg.muted=!cfg.muted;save();showSound();});
