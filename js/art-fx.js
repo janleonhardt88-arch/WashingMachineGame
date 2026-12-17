@@ -213,6 +213,7 @@ function drawParts(){
   ctx.lineCap = 'round';
   for(let i = 0; i < G.parts.length; i++){
     const p = G.parts[i];
+    if(p.delay > 0) continue;
     const k = clamp(p.age / p.life, 0, 1);
     const al = k < 0.72 ? 1 : 1 - (k - 0.72) / 0.28;
     const t = p.type;
@@ -270,6 +271,13 @@ function drawParts(){
         ctx.globalAlpha = (1 - pk) * 0.75;
         circ(wx, p.y, p.size * (1 + pk * 0.5));
         stroke('#6bbcf0', 0.18);
+        if(p.size > 1){
+          ctx.strokeStyle = '#fff';
+          for(let j = 0; j < 5; j++){
+            const a = j * TAU / 5, dx = Math.cos(a) * p.size, dy = Math.sin(a) * p.size;
+            line(wx + dx * 1.4, p.y + dy * 1.4, wx + dx * 2, p.y + dy * 2);
+          }
+        }
       }else{
         const s = p.size * (k < 0.15 ? 0.5 + k / 0.15 * 0.5 : 1 + k * 0.15);
         ctx.globalAlpha = al;

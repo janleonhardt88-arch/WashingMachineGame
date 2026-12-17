@@ -1518,9 +1518,10 @@ function drawHamper(s) {
 
 function drawMachine(s) {
   const wash = M.state === 'washing' && !M.paused;
-  const spin = wash && M.left < 3;
-  const x = s.x + (wash ? Math.sin(now * (spin ? 58 : 32)) * (spin ? 0.36 : 0.11) : 0);
-  const y = s.y - (spin ? Math.abs(Math.sin(now * 14)) * 0.58 : 0);
+  const spin = wash ? M.spin : 0;
+  const x = s.x + (wash ? Math.sin(M.ang * 3) * (.08 + spin * .28) : 0);
+  const settle = M.settle / .64;
+  const y = s.y - .95 * settle * Math.abs(Math.sin(settle * TAU));
 
   shadow(s.x, s.y, 8.6);
   ctx.save();
@@ -1529,7 +1530,7 @@ function drawMachine(s) {
 
   // cartoon spin vibration arcs on sides during final spin
   if (spin) {
-    ctx.strokeStyle = 'rgba(74,52,38,.45)';
+    ctx.strokeStyle = 'rgba(74,52,38,' + .45 * spin + ')';
     ctx.lineWidth = 0.28;
     for (const sd of [-1, 1]) {
       for (let i = 0; i < 2; i++) {
@@ -1625,7 +1626,7 @@ function drawMachine(s) {
   circ(kx, ky, 1.2); fill('#cbd5e1');
   circ(kx - 0.25, ky - 0.25, 0.65); fill('#f1f5f9');
   circ(kx, ky, 1.2); stroke(room_INK, 0.25);
-  const ka = wash ? now * 2.2 : M.state === 'done' ? -PI / 2 : -0.6;
+  const ka = M.state === 'washing' ? M.ang * .42 - .6 : M.state === 'done' ? -PI / 2 : -0.6;
   ctx.strokeStyle = '#2fb5a5'; ctx.lineWidth = 0.38;
   line(kx, ky, kx + Math.cos(ka) * 0.85, ky + Math.sin(ka) * 0.85);
 
@@ -1691,17 +1692,27 @@ function drawMachine(s) {
       fill('rgba(56,189,248,.65)');
     }
 
-    // tumbling colorful laundry pieces inside drum
-    const still = M.state !== 'washing';
+    // A rib lifts a fold on the left, then drops it across the drum.
+    // In the fast spin centrifugal force pins it to the rim.
+    const moving = M.state === 'washing' ? smooth(M.left / .85) * smooth((WASH - M.left) / .55) : 0;
     for (let i = 0; i < 3; i++) {
-      const a = M.ang + i * TAU / 3;
-      const r = still ? 0 : 2.15;
-      const bx = still ? cx + (i - 1) * 2.15 : cx + Math.cos(a) * r;
-      const by = still ? cy + 2.55 - (i === 1 ? 0.65 : 0) : cy + Math.sin(a) * r;
+      const phase = M.ang + [0, 1.45, 3.9][i];
+      const u = (phase % TAU) / TAU;
+      const lift = Math.min(1, u / .63);
+      const fall = clamp((u - .63) / .29, 0, 1);
+      const arc = 1.1 + 2.85 * lift;
+      const r = 2.35 + i * .24;
+      const tx = lerp(Math.cos(arc), Math.cos(1.1), fall) * r;
+      const ty = lerp(Math.sin(arc), Math.sin(1.1), fall * fall) * r;
+      const bx = cx + lerp((i - 1) * 2.15, lerp(tx, Math.cos(phase) * r, M.spin), moving);
+      const by = cy + lerp(i === 1 ? 1.9 : 2.55, lerp(ty, Math.sin(phase) * r, M.spin), moving);
+      const a = phase + Math.sin(u * TAU) * .55;
       const col = i === 1 ? '#fffaf0' : M.state === 'musty' ? '#9ea845' : (i === 2 ? room_shade(M.load.c, 22) : M.load.c);
       ctx.save();
       ctx.translate(bx, by);
       ctx.rotate(a);
+      const squash = Math.max(0, 1 - Math.abs(u - .92) * 19) * (1 - M.spin) * moving;
+      ctx.scale(1 + .15 * squash, 1 - .24 * squash);
       ell(0, 0, 1.95, 1.42);
       fill(col);
       ell(-0.45, -0.42, 0.95, 0.45);

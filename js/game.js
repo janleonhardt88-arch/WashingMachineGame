@@ -4,6 +4,10 @@ const PI=Math.PI,TAU=PI*2;
 const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const lerp=(a,b,f)=>a+(b-a)*f;
+function smooth(t){
+  t=clamp(t,0,1);
+  return t*t*(3-2*t);
+}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hyp=(a,b)=>Math.hypot(b.x-a.x,b.y-a.y);
 
@@ -69,21 +73,41 @@ function tone(f,d,type,v,when,f2){
   const t=AC.currentTime+(when||0),o=AC.createOscillator(),g=AC.createGain();
   o.type=type||'sine';o.frequency.setValueAtTime(f,t);
   if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
-  g.gain.setValueAtTime(v||.07,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v||.07,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);
   o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);
 }
+// A shared short burst of filtered noise for the latch and wet drum.
+let noiseBuffer;
+function rustle(hz,d,v){
+  if(cfg.muted||!AC)return;
+  if(!noiseBuffer){
+    noiseBuffer=AC.createBuffer(1,Math.ceil(AC.sampleRate*.35),AC.sampleRate);
+    const data=noiseBuffer.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  }
+  const src=AC.createBufferSource(),filter=AC.createBiquadFilter(),g=AC.createGain(),t=AC.currentTime;
+  src.buffer=noiseBuffer;
+  filter.type='lowpass';filter.frequency.value=hz;
+  g.gain.setValueAtTime(0,t);
+  g.gain.linearRampToValueAtTime(v,t+d*.15);
+  g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  src.connect(filter);filter.connect(g);g.connect(AC.destination);
+  src.start(t);src.stop(t+d);
+}
 const SND={
+  latch(){rustle(1100,.085,.24);tone(215,.13,'sine',.09,.018,85)},
+  drum(){rustle(370+M.spin*260,.3,.16);tone(120+36*M.spin,.21,'sine',.032,0,74)},
   pop(){tone(520,.08,'triangle',.08);tone(780,.1,'triangle',.08,.08)},
   ok(){tone(660,.1);tone(990,.18,'sine',.07,.1)},
-  beep(){[0,.2,.4].forEach(w=>tone(1400,.11,'square',.03,w))},
-  cry(){tone(800,.45,'sawtooth',.05,0,350)},
-  bad(){tone(220,.3,'square',.05,0,110)},
+  beep(){tone(784,.38,'sine',.085);tone(1175,.6,'sine',.075,.16)},
+  cry(){tone(630,.46,'triangle',.06,0,320)},
+  bad(){tone(240,.34,'triangle',.065,0,125)},
   uhoh(){tone(500,.12,'triangle',.07);tone(380,.2,'triangle',.07,.14)},
   win(){[523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.08,i*.11))},
   pick(){tone(440,.06,'triangle',.06)},
   slip(){tone(900,.5,'sine',.07,0,150)},
   coffee(){tone(300,.35,'triangle',.07,0,900)},
-  wave(){[0,.18,.36].forEach(w=>tone(740,.14,'sawtooth',.05,w,560))},
+  wave(){[0,.18,.36].forEach(w=>tone(660,.21,'triangle',.055,w,490))},
   tap(){tone(900,.03,'triangle',.03)},
 };
 const sfx=n=>SND[n]&&SND[n]();
@@ -108,7 +132,7 @@ function musicTick(){
     const i=muStep%TUNE.length,bar=BASS[(i>>3)%BASS.length],n=TUNE[i];
     if(n)mnote(n,muT,step*.9,'triangle',MUSIC_VOL);
     if(i%4===0)mnote(bar-12,muT,step*1.6,'sine',MUSIC_VOL*1.5);
-    else if(i%4===2){mnote(bar+12,muT,step*.5,'square',MUSIC_VOL*.3);mnote(bar+19,muT,step*.5,'square',MUSIC_VOL*.3);}
+    else if(i%4===2){mnote(bar+12,muT,step*.5,'triangle',MUSIC_VOL*.3);mnote(bar+19,muT,step*.5,'triangle',MUSIC_VOL*.3);}
     muT+=step;muStep++;
   }
 }
@@ -122,7 +146,7 @@ function newDay(n,idle){
     mischief:n>=2?lerp(.35,.55,f):0,spills:n>=3,helper:n>=4,waves:n>=6?[.3,.7]:n>=4?[.5]:[],pileGap:n>=3?lerp(20,12,f):26};
   G={n,cfg:c,idle:!!idle,t:0,over:false,paused:false,chaos:0,loads:0,helped:0,missed:0,score:0,combo:0,boost:0,coffee:0,beep:0,shake:0,
     pile:3,pileT:c.pileGap,pileB:0,spillT:rand(12,20),helpT:rand(14,22),waveI:0,waveT:0,banner:null,wardOpen:0,goalDone:false,
-    machine:{state:'empty',left:0,paused:false,musty:0,load:null,ang:0},rack:[null,null,null],socks:[],puddles:[],parts:[],flyers:[]};
+    machine:{state:'empty',left:0,paused:false,musty:0,load:null,ang:0,spin:0,settle:0},rack:[null,null,null],socks:[],puddles:[],parts:[],flyers:[]};
   P=G.P={who:'P',x:L.start.x,y:L.start.y,face:1,phase:0,speed:L.speed,carry:null,task:null,moving:false,stun:0,slipCd:0,joy:0,seed:1};
   K=G.K={who:'K',x:L.kHome.x,y:L.kHome.y,face:1,phase:0,speed:L.speed*.85,carry:null,task:null,moving:false,stun:0,req:null,next:rand(5,7),mood:'',moodT:0,last:null,offer:null,helping:false,seed:2.3};
   B=G.B={who:'B',x:L.bHome.x,y:L.bHome.y,face:-1,phase:0,req:null,next:rand(9,12),mood:'',moodT:0,last:null,state:'idle',target:null,seed:4.1};
@@ -207,7 +231,10 @@ function updActor(a,dt){
 }
 
 // ---------- laundry ----------
-function startWash(){M.state='washing';M.left=WASH;M.paused=false;sfx('pick');burst('bubble',L.st.machine.x,L.st.machine.y-9,6);}
+function startWash(){
+  M.state='washing';M.left=WASH;M.paused=false;M.ang=0;M.spin=0;M.settle=0;
+  sfx('latch');
+}
 function loadDone(a){
   G.loads++;G.combo=Math.min(5,G.combo+1);
   const pts=100*G.combo;G.score+=pts;addChaos(-4);G.wardOpen=1;P.joy=1.2;
@@ -220,7 +247,7 @@ const STEP={
   load:a=>({at:'machine',dur:1.5,ok:()=>M.state==='empty'&&!!a.carry&&a.carry.k==='dirty',done(){M.load=a.carry;a.carry=null;startWash();}}),
   unpause:a=>({at:'machine',dur:.5,ok:()=>M.state==='washing'&&M.paused,done(){M.paused=false;sfx('pick');say('machine','Weiter geht\'s!');}}),
   rewash:a=>({at:'machine',dur:.9,ok:()=>M.state==='musty',done(){startWash();say('machine','Nochmal waschen …');}}),
-  unload:a=>({at:'machine',dur:1.2,ok:()=>M.state==='done'&&!a.carry,done(){a.carry={k:'wet',c:M.load.c};M.load=null;M.state='empty';sfx('pick');burst('drop',L.st.machine.x,L.st.machine.y-8,5);}}),
+  unload:a=>({at:'machine',dur:1.2,ok:()=>M.state==='done'&&!a.carry,done(){a.carry={k:'wet',c:M.load.c};M.load=null;M.state='empty';sfx('latch');burst('drop',L.st.machine.x,L.st.machine.y-8,5);}}),
   hang:a=>({at:'rack',dur:1.7,ok:()=>!!a.carry&&a.carry.k==='wet'&&G.rack.some(s=>!s),done(){G.rack[G.rack.findIndex(s=>!s)]={left:DRY,dry:false,c:a.carry.c,sw:1};a.carry=null;sfx('pick');}}),
   fold:a=>({at:'rack',dur:1.3,ok:()=>!a.carry&&G.rack.some(s=>s&&s.dry),done(){const i=G.rack.findIndex(s=>s&&s.dry);a.carry={k:'clean',c:G.rack[i].c};G.rack[i]=null;sfx('pick');}}),
   store:a=>({at:'wardrobe',dur:.8,ok:()=>!!a.carry&&a.carry.k==='clean',done(){a.carry=null;loadDone(a);}}),
@@ -411,11 +438,27 @@ function updEvents(dt){
 function updMachine(dt){
   if(M.state==='washing'){
     if(M.paused)return;
-    M.left-=dt;M.ang+=dt*(M.left<3?16:5);
-    const s=L.st.machine;
-    if(Math.random()<dt*(M.left<3?9:3))fx('bubble',s.x+rand(-6,6),s.y-17.5,{vx:rand(-2,2),vy:rand(-7,-3),life:rand(.7,1.3),size:rand(.4,1)});
-    if(M.left<=0){M.state='done';M.musty=MUSTY;G.beep=0;say('machine','Fertig!','#86efac');burst('star',s.x,s.y-9,8);}
+    const prev=M.left,angle=M.ang,s=L.st.machine;
+    M.left-=dt;
+    M.spin=smooth((3.5-M.left)/1.35)*smooth(M.left/1.35);
+    const speed=(3.7+12*M.spin)*smooth((WASH-M.left)/.65)*smooth(M.left/1.15);
+    M.ang+=dt*speed;
+    if(Math.floor(angle/PI)!==Math.floor(M.ang/PI))sfx('drum');
+    // Alternate sides of the upper porthole rim. Two beads trail each big bubble.
+    for(let i=0;i<5;i++){
+      const beat=2.95-i*.52;
+      if(prev>beat&&M.left<=beat){
+        const side=i%2?1:-1;
+        for(let j=0;j<3;j++){
+          fx('bubble',s.x+side*4.25,s.y-10.55,{
+            delay:j*.085,vx:side*[2.1,3.8,1.2][j],vy:-8+j,life:1.55-j*.14,size:[1.12,.52,.33][j]
+          });
+        }
+      }
+    }
+    if(M.left<=0){M.state='done';M.settle=.64;M.musty=MUSTY;G.beep=0;say('machine','Fertig!','#86efac');burst('star',s.x,s.y-9,8);}
   }else if(M.state==='done'){
+    M.settle=Math.max(0,M.settle-dt);
     M.musty-=dt;G.beep-=dt;
     if(G.beep<=0){sfx('beep');G.beep=6;}
     if(M.musty<=0){M.state='musty';addChaos(6);say('machine','Zu lange nass – müffelt!','#fca5a5');sfx('bad');}
@@ -435,7 +478,9 @@ function updRack(dt){
 }
 function updFx(dt){
   now+=dt;
-  for(const p of G.parts){p.age+=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;}
+  for(const p of G.parts){
+    if(p.delay>0){p.delay-=dt;continue;}
+    p.age+=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.rot+=p.vr*dt;}
   G.parts=G.parts.filter(p=>p.age<p.life);
   for(const f of G.flyers){f.t+=dt;if(f.t>=f.dur&&!f.fin){f.fin=true;f.done&&f.done();}}
   G.flyers=G.flyers.filter(f=>!f.fin);
