@@ -15,6 +15,7 @@
 <style>
 /* Cozy casual-mobile cartoon UI: navy frame, warm cream cards, warm brown #4a3426 outlines, chunky 3D buttons. */
 :root{
+  --safe:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
   --frame:#2b2d42;
   --frame-d:#1c1e30;
   --ink:#4a3426;
@@ -41,7 +42,7 @@ html,body{
   height:100%;
   background:var(--frame);
   color:var(--paper);
-  font-family:"Baloo 2","Segoe UI",system-ui,-apple-system,sans-serif;
+  font-family:"Baloo 2",ui-rounded,"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",Roboto,system-ui,sans-serif;
   overflow:hidden;
   overscroll-behavior:none;
   user-select:none;
@@ -49,7 +50,9 @@ html,body{
   touch-action:manipulation;
 }
 #app{
-  height:100%;
+  position:absolute;
+  inset:var(--safe);
+  container-type:inline-size;
   display:flex;
   flex-direction:column;
   align-items:center;
@@ -60,11 +63,11 @@ html,body{
 #hud button svg{font-size:24px}
 #face svg{font-size:26px}
 .stars svg{display:inline-block;vertical-align:middle}
-.stars{line-height:1}
-/* ---------- HUD (exact 52px height, single line down to 360px) ---------- */
+/* ---------- HUD ---------- */
 #hud{
   width:100%;
-  height:52px;
+  max-width:920px;
+  height:58px;
   flex:none;
   display:flex;
   align-items:center;
@@ -74,7 +77,6 @@ html,body{
   font-size:15px;
   color:var(--paper);
   white-space:nowrap;
-  container-type:inline-size;
 }
 .chip{
   display:inline-flex;
@@ -91,7 +93,16 @@ html,body{
   font-variant-numeric:tabular-nums;
   flex-shrink:0;
 }
-.chip .ic{font-size:15px;line-height:1}
+.chip .ic{font-size:20px;line-height:1}
+.mainStat{
+  background:linear-gradient(#fffdf6,#ffebc8);
+  color:var(--ink);
+  height:38px;
+  font-size:19px;
+  border-color:var(--ink);
+  justify-content:center;
+}
+.mainStat .ic{font-size:23px}
 #dayChip{
   background:linear-gradient(180deg,#fef08a 0%,var(--yellow) 100%);
   color:var(--ink);
@@ -128,13 +139,20 @@ html,body{
 }
 #hud .meter{
   flex:1;
-  height:16px;
+  position:relative;
+  height:20px;
   background:#191b2c;
   border-radius:99px;
   border:2px solid var(--frame-d);
   box-shadow:inset 0 2px 4px rgba(0,0,0,.55),0 2px 0 #141624;
   overflow:hidden;
   padding:1px;
+}
+#hud .meter::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),#15172666 calc(10% - 2px) 10%);
 }
 #hud .meter i{
   position:relative;
@@ -163,8 +181,8 @@ html,body{
   flex-shrink:0;
   font-family:inherit;
   font-size:17px;
-  width:36px;
-  height:34px;
+  width:44px;
+  height:44px;
   padding:0;
   cursor:pointer;
   color:var(--paper);
@@ -177,43 +195,31 @@ html,body{
 #hud button:hover{filter:brightness(1.08)}
 #hud button:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 1px 0 #151726}
 
-@media (max-width:540px){
-  #hud{gap:5px;padding:0 6px}
-  .chip{padding:0 8px}
-  #dayChip{padding:0 9px}
+/* Use the safe content width. The score shares the second row with the meter. */
+@container (max-width:599px){
+  #hud{
+    display:grid;
+    grid-template-columns:auto 1.2fr 1fr 44px 44px;
+    grid-template-rows:44px 30px;
+    gap:4px;
+    padding:4px 6px 8px;
+    height:90px;
+  }
+  .chip{padding:0 5px}
+  #dayChip{font-size:14px;padding:0 6px}
+  #hud .chaos{grid-area:2/1/3/4}
+  .chip.sc{grid-area:2/4/3/6;height:28px;justify-content:center}
 }
-@media (max-width:480px){
-  .chip.sc{display:none}
-  #hud{font-size:14px;gap:5px;padding:0 6px}
-  .chip{padding:0 8px;height:32px;gap:3px}
-  #dayChip{padding:0 9px}
-  #face{width:28px;height:28px;font-size:18px}
-  #hud button{width:34px;height:32px;font-size:16px}
+@container (max-width:360px){
+  #hud{gap:4px 2px;padding-inline:3px}
+  #dayChip{font-size:12px;padding:0 4px}
+  .chip{gap:2px;padding-inline:2px}
+  .mainStat{font-size:17px}
+  .mainStat .ic{font-size:19px}
 }
-@media (max-width:375px){
-  #hud{font-size:13px;gap:4px;padding:0 5px}
-  .chip{padding:0 7px;height:30px}
-  #dayChip{padding:0 8px}
-  #hud .chaos{gap:4px;min-width:58px}
-  #face{width:26px;height:26px;font-size:17px}
-  #hud .meter{height:14px}
-  #hud button{width:32px;height:30px;font-size:15px}
-}
-/* Also adapt to #hud's own width when game.js caps #hud max-width to a narrow stage */
-@container (max-width:480px){
-  #hud .chip.sc{display:none}
-  #hud .chip{padding:0 8px;height:32px;gap:3px;font-size:14px}
-  #hud #dayChip{padding:0 9px}
-  #hud #face{width:28px;height:28px;font-size:18px}
-  #hud button{width:34px;height:32px;font-size:16px}
-}
-@container (max-width:375px){
-  #hud .chip{padding:0 7px;height:30px;font-size:13px}
-  #hud #dayChip{padding:0 8px}
-  #hud .chaos{gap:4px;min-width:58px}
-  #hud #face{width:26px;height:26px;font-size:17px}
-  #hud .meter{height:14px}
-  #hud button{width:32px;height:30px;font-size:15px}
+@container (max-width:305px){
+  .mainStat{font-size:15px}
+  .mainStat .ic{font-size:16px}
 }
 
 /* ---------- Stage ---------- */
@@ -230,7 +236,7 @@ html,body{
 /* ---------- Overlay Cards ---------- */
 .overlay{
   position:fixed;
-  inset:0;
+  inset:var(--safe);
   background:rgba(24,26,44,.82);
   backdrop-filter:blur(4px);
   -webkit-backdrop-filter:blur(4px);
@@ -452,6 +458,7 @@ html,body{
   cursor:pointer;
   margin-top:14px;
   padding:4px 8px;
+  min-height:44px;
   border-radius:8px;
 }
 .link:hover{color:var(--ink);background:rgba(74,52,38,.07)}
@@ -480,7 +487,7 @@ html,body{
   border:2.5px solid #d9a973;
   font-size:40px;
   letter-spacing:6px;
-  line-height:1.25;
+  line-height:1;
   color:var(--ink);
   text-shadow:0 2px 0 rgba(74,52,38,.22);
 }

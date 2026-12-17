@@ -527,7 +527,7 @@ function stroke(c,w){ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke();}
 // lazy image loader for art files: returns the Image once it has loaded, else null
 const IMG={};
 function img(src){let i=IMG[src];if(!i){i=IMG[src]=new Image();i.src=src;}return i.complete&&i.naturalWidth?i:null;}
-const FONT='"Baloo 2","Segoe UI",system-ui,sans-serif';
+const FONT='"Baloo 2",ui-rounded,"Arial Rounded MT Bold","Trebuchet MS","Segoe UI",Roboto,system-ui,sans-serif';
 function txtW(s,size){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.font='800 '+(size*KS)+'px '+FONT;const w=ctx.measureText(s).width/KS;ctx.restore();return w;}
 function txt(s,x,y,size,color,o){
   o=o||{};ctx.save();ctx.translate(x,y);if(o.rot)ctx.rotate(o.rot);if(o.sc)ctx.scale(o.sc,o.sc);ctx.scale(1/KS,1/KS);
@@ -695,9 +695,9 @@ showSound();
 // ---------- layout & loop ----------
 const elApp=$('#app'),elStage=$('#stage'),elHud=$('#hud');
 function fit(){ // biggest stage that fits under the HUD
-  const aw=elApp.clientWidth||800,ah=(elApp.clientHeight||700)-52;
-  const w=Math.max(200,Math.floor(Math.min(aw,ah*L.W/L.H))),h=Math.floor(w*L.H/L.W),dpr=Math.min(3,window.devicePixelRatio||1);
-  elStage.style.width=w+'px';elStage.style.height=h+'px';elHud.style.maxWidth=Math.max(300,w)+'px';
+  const aw=elApp.clientWidth||800,ah=(elApp.clientHeight||700)-(elHud.offsetHeight||58);
+  const w=Math.max(1,Math.floor(Math.min(aw,ah*L.W/L.H))),h=Math.floor(w*L.H/L.W),dpr=Math.min(3,window.devicePixelRatio||1);
+  elStage.style.width=w+'px';elStage.style.height=h+'px';
   cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);KS=cv.width/L.W;
   if(G&&typeof drawOverlay==='function')draw(); // resizing clears the canvas; repaint at once
 }
