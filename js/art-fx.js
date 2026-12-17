@@ -444,6 +444,28 @@ function drawFlyers(){
   }
 }
 
+function drawStation(name, paint){
+  const s = L.st[name], feedback = G.feedback;
+  if(!feedback || feedback.name !== name) return paint(s);
+  const t = feedback.age / feedback.life;
+  ctx.save();
+  if(feedback.spring){
+    const stretch = .105 * Math.sin(t * TAU) * (1 - t);
+    ctx.translate(s.x, s.y);
+    ctx.scale(1 - stretch * .55, 1 + stretch);
+    ctx.translate(-s.x, -s.y);
+  }else{
+    const w = SIZE[name][0], top = stTop(name);
+    ctx.globalAlpha = Math.sin(t * PI);
+    rr(s.x - w / 2 - .7, top - .8, w + 1.4, s.y - top + 1.6, 2);
+    stroke('#a34c13', 1.1);
+    stroke('#ffbf36', .78);
+    ctx.globalAlpha = 1;
+  }
+  paint(s);
+  ctx.restore();
+}
+
 function drawHint(){
   if(G.n !== 1 || G.idle || G.over || P.task) return;
   const h = nextHint();

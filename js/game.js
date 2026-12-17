@@ -145,7 +145,7 @@ function newDay(n,idle){
   const c={n,f,goal:GOALS[Math.min(n,GOALS.length)-1],gapK:lerp(14,10,f),gapB:lerp(13,9.5,f),patK:lerp(17,12,f),patB:lerp(14,10.5,f),
     mischief:n>=2?lerp(.35,.55,f):0,spills:n>=3,helper:n>=4,waves:n>=6?[.3,.7]:n>=4?[.5]:[],pileGap:n>=3?lerp(20,12,f):26};
   G={n,cfg:c,idle:!!idle,t:0,over:false,paused:false,chaos:0,loads:0,helped:0,missed:0,score:0,combo:0,boost:0,coffee:0,beep:0,shake:0,
-    pile:3,pileT:c.pileGap,pileB:0,spillT:rand(12,20),helpT:rand(14,22),waveI:0,waveT:0,banner:null,wardOpen:0,goalDone:false,
+    pile:3,pileT:c.pileGap,pileB:0,spillT:rand(12,20),helpT:rand(14,22),waveI:0,waveT:0,banner:null,feedback:null,wardOpen:0,goalDone:false,
     machine:{state:'empty',left:0,paused:false,musty:0,load:null,ang:0,spin:0,settle:0},rack:[null,null,null],socks:[],puddles:[],parts:[],flyers:[]};
   P=G.P={who:'P',x:L.start.x,y:L.start.y,face:1,phase:0,speed:L.speed,carry:null,task:null,moving:false,stun:0,slipCd:0,joy:0,seed:1};
   K=G.K={who:'K',x:L.kHome.x,y:L.kHome.y,face:1,phase:0,speed:L.speed*.85,carry:null,task:null,moving:false,stun:0,req:null,next:rand(5,7),mood:'',moodT:0,last:null,offer:null,helping:false,seed:2.3};
@@ -488,6 +488,7 @@ function updFx(dt){
   if(G.pileB>0)G.pileB=Math.max(0,G.pileB-dt*3);
   if(G.wardOpen>0)G.wardOpen=Math.max(0,G.wardOpen-dt*.9);
   if(G.banner&&G.waveT<=WAVE-1.4){G.banner.t-=dt;if(G.banner.t<=0)G.banner=null;}
+  if(G.feedback && (G.feedback.age+=dt)>=G.feedback.life)G.feedback=null;
   if(P.joy>0)P.joy-=dt;
 }
 function update(dt){
@@ -549,7 +550,7 @@ function draw(){
   for(const p of G.puddles)drawPuddle(p);
   const list=[];
   const D={fridge:drawFridge,hamper:drawHamper,machine:drawMachine,rack:drawRack,wardrobe:drawWardrobe};
-  for(const n in L.st)list.push({y:L.st[n].y,f:()=>D[n](L.st[n])});
+  for(const n in L.st)list.push({y:L.st[n].y,f:()=>drawStation(n,D[n])});
   for(const s of G.socks)if(!s.hid)list.push({y:s.y,f:()=>{ell(s.x,s.y+1.2,1.8,.45);fill('rgba(0,0,0,.14)');sockShape(s.x,s.y-.8+Math.sin(now*4+s.x)*.15,s.rot,s.c);}});
   const stress=G.chaos/100,T=P.task;
   list.push({y:P.y,f:()=>drawPerson(P,LOOK[cfg.avatar]||LOOK.mama,{mood:P.stun>0||stress>.45?'stress':P.joy>0?'love':'happy',act:T&&!P.moving,frizz:stress>.65,sweat:stress>.35||G.boost>0,hop:P.joy>0?Math.abs(Math.sin(now*12))*1.2:0})});
@@ -580,7 +581,7 @@ function drawHud(){
 // ---------- input ----------
 function tap(x,y){
   if(!live())return;
-  fx('ring',x,y,{life:.35});sfx('tap');
+  G.feedback=null;
   for(const k of[B,K]){
     if(k===B&&B.state==='carried')continue;
     const b=k.bub;
@@ -593,8 +594,25 @@ function tap(x,y){
     const s=L.st[n],w=SIZE[n][0]/2+1.5,h=SIZE[n][1]+(n==='hamper'?8:n==='fridge'?5:3);
     if(x>=s.x-w&&x<=s.x+w&&y>=s.y-h&&y<=s.y+3){const d=Math.hypot(s.x-x,s.y-SIZE[n][1]/2-y);if(d<bd){bd=d;best=n;}}
   }
-  if(best)return TAP[best]();
-  if(y>L.wallY+4)go([{pos:()=>({x:clamp(x,3,L.W-3),y:clamp(y,L.wallY+5,L.H-2)}),dur:0}]);
+  if(best){
+    const previous=P.task;
+    TAP[best]();
+    if(P.task!==previous){
+      G.feedback={name:best,age:0,life:.34,spring:true};
+      sfx('tap');
+    }else if(best!=='fridge'){
+      // Prefer a valid destination for full hands, including returning a basket.
+      const c=P.carry&&P.carry.k;
+      const back=c&&c!=='clean'&&!G.socks.length?'hamper':null;
+      const hint=c==='clean'?'wardrobe':c==='wet'?(G.rack.includes(null)?'rack':back):nextHint()||back;
+      if(hint&&hint!==best)G.feedback={name:hint,age:0,life:.75};
+    }
+    return;
+  }
+  if(y>L.wallY+4){
+    fx('ring',x,y,{life:.35});sfx('tap');
+    go([{pos:()=>({x:clamp(x,3,L.W-3),y:clamp(y,L.wallY+5,L.H-2)}),dur:0}]);
+  }
 }
 cv.addEventListener('pointerdown',e=>{
   const r=cv.getBoundingClientRect();
