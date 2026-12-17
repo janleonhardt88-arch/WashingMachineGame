@@ -75,6 +75,11 @@ function bubble(k, icon, text, opt){
   let x = clamp(k.x - w / 2, 1.2, L.W - w - 1.2);
   let y = clamp(top - h - tailH, 1.2, L.H - h - tailH - 1.5);
 
+  // Keep the washer countdown visible as the baby approaches from the right.
+  if(isEvil && y < L.st.machine.y && y+h > L.st.machine.y-4 && k.x >= L.st.machine.x+3){
+    x = Math.max(x, L.st.machine.x+4.4);
+  }
+
   // Prevent overlap with the other kid's bubble if both are visible
   const other = k === K ? B : K;
   if(other && other.bub){

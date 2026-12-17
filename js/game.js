@@ -565,9 +565,20 @@ function draw(){
   list.push({y:B.state==='carried'?P.y+.1:B.y,f:()=>drawBaby(B,kidMood(B))});
   list.sort((a,b)=>a.y-b.y);
   for(const e of list)e.f();
-  // progress ring over whoever is busy
-  for(const a of[P,K]){const t=a.task;if(t&&!a.moving&&t.steps[t.i].dur>0){const s=a===P?(LOOK[cfg.avatar]||LOOK.mama).s:LOOK.emilia.s,x=a.x,y=a.y-13.5*s;
-    circ(x,y,1.7);fill('rgba(0,0,0,.45)');ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,1.7,-PI/2,-PI/2+TAU*clamp(t.p/t.steps[t.i].dur,0,1));ctx.closePath();fill('#4ade80');}}
+  // Put the progress badge by the free shoulder, clear of the rack and hair.
+  for(const a of [P,K]){
+    const t=a.task;
+    if(!t||a.moving||t.steps[t.i].dur<=0)continue;
+    const s=a===P?(LOOK[cfg.avatar]||LOOK.mama).s:LOOK.emilia.s;
+    const x=clamp(a.x-a.face*4.25*s,2.4,L.W-2.4),y=a.y-6.1*s;
+    const progress=clamp(t.p/t.steps[t.i].dur,0,1);
+    circ(x,y,1.96);fill('#ffedc5');stroke('#4a3426',.3);
+    circ(x,y,1.44);fill('#13474a');
+    ctx.beginPath();ctx.moveTo(x,y);
+    ctx.arc(x,y,1.44,-PI/2,-PI/2+TAU*progress);
+    ctx.closePath();fill('#69ddb1');
+    circ(x,y,.23);fill('#ffedc5');
+  }
   drawFlyers();
   drawParts();drawBubbles();drawHint();
   ctx.restore();

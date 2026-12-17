@@ -1,5 +1,5 @@
 # Builds one self-contained page (scripts inlined, no document skeleton) for publishing.
-# Usage: python tools/build.py <output.html>
+# Usage: python tools/build.py <output.html> [--standalone]
 import base64, io, os, re, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 s = io.open(os.path.join(root, 'index.html'), encoding='utf-8').read()
@@ -17,5 +17,6 @@ for name in set(re.findall(r'assets/[a-z0-9-]+\.(?:webp|svg|woff2)', s)):
 s = re.sub(r'<link rel="(manifest|icon|apple-touch-icon)"[^>]*>\s*', '', s)
 head = re.search(r'<title>[\s\S]*?</head>', s).group(0).replace('</head>', '')
 body = re.search(r'<body[^>]*>([\s\S]*)</body>', s).group(1)
-io.open(sys.argv[1], 'w', encoding='utf-8', newline='\n').write(head + '\n' + body)
-print('built', sys.argv[1], len(head) + len(body), 'bytes')
+page = s if '--standalone' in sys.argv[2:] else head + '\n' + body
+io.open(sys.argv[1], 'w', encoding='utf-8', newline='\n').write(page)
+print('built', sys.argv[1], len(page.encode('utf-8')), 'bytes')
